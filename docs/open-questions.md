@@ -64,6 +64,14 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 31 | How are columns named? | | Proper case for display names and schema names. |
 | 32 | What replaces "Process" and "Process Pane"? | "Better BPF" for the product and "BPF Panel" for the pane, to tell it apart from the out-of-the-box BPF. | "Better BPF" for the solution, web resources and form handler. "BPF" and "BPF Panel" everywhere else. |
 
+## Round 6: from testing
+
+| # | Request | Decision |
+|---|---|---|
+| 33 | No connection details at the bottom of the panel. | Off unless the form handler is given `"debug": true`. |
+| 34 | Off the primary record's form, neither the panel nor its button may show. | The panel is closed, not hidden or collapsed, which removes its button too. |
+| 35 | Panel width follows whether a stage is open. | 300px collapsed, 400px open. |
+
 ## Terminology and primary entity (owner, round 2)
 
 - **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.

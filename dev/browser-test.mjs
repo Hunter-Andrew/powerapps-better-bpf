@@ -14,6 +14,7 @@ async function until(check, what) {
   const end = Date.now() + 8000;
   let last;
   while (Date.now() < end) {
+    if (errors.length) throw new Error(`Page error while waiting for ${what}: ${errors[0]}`);
     try { if (await check()) return; } catch (e) { last = e; }
     await new Promise((r) => setTimeout(r, 50));
   }
@@ -22,6 +23,7 @@ async function until(check, what) {
 
 async function openPage(host, query = "", context) {
   const page = await (context ?? (await browser.newContext({ viewport: { width: 1280, height: 860 } }))).newPage();
+  page.setDefaultTimeout(5000);
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${site.url}/dev/index.html?host=${host}&${query}`);
   const panel = page.frameLocator("#panel iframe");
@@ -198,6 +200,43 @@ const tests = {
     await a.page.evaluate(() => fake.leave());
     await until(async () => (await a.page.locator("#panel iframe").count()) === 0, "panel closes on leaving");
     assert.equal(await b.page.locator("#panel iframe").count(), 1, "the other tab keeps its panel");
+  },
+
+  async "panel and button go away however the form is left"(host) {
+    const ways = ["context", "list address", "other record address", "form throws", ...(host === "web" ? ["script stops"] : [])];
+    await Promise.all(ways.map(async (how) => {
+      const t = await openPage(host);
+      await t.summary("Stage 2 of 5");
+      assert.equal(await t.panel.locator(".ach-bpf-debug").count(), 0, "no connection details");
+      // Staying put, including after the address gains this record's own ID, keeps it.
+      await t.page.evaluate(() => history.replaceState(null, "", "?pagetype=entityrecord&etn=ach_bpftest&id=aaaaaaaa-0000-4000-8000-000000000001"));
+      await new Promise((r) => setTimeout(r, 2200));
+      assert.equal(await t.page.locator("#panel iframe").count(), 1, `${how}: stays while on the record`);
+      await t.page.evaluate((h) => fake.leave(h), how);
+      await until(async () => (await t.page.locator("#panel iframe").count()) === 0, `${how}: panel removed`);
+      assert.equal(await t.page.evaluate(() => Xrm.App.sidePanes.getPane("ach_bpfpanel")), undefined);
+    }));
+  },
+
+  async "width follows whether a stage is open"(host) {
+    const t = await openPage(host);
+    const width = (w) => until(async () => (await t.page.locator("#panel iframe").boundingBox()).width === w, `width ${w}`);
+    await t.summary("Stage 2 of 5");
+    await width(299); // 300 less the fake app's border
+    await t.open("Manager review"); await width(399);
+    if (shots) await t.page.screenshot({ path: `${shots}/${host}-wide.png` });
+    await t.open("Intake"); await width(399);
+    await t.open("Intake"); await width(299);
+    if (shots) await t.page.screenshot({ path: `${shots}/${host}-narrow.png` });
+    await t.open("Director approval"); await width(399);
+    await t.form("amount").fill("1"); await t.form("amount").blur();
+    await width(299);
+    await t.open("Manager review"); await t.button("← Back").click();
+    await t.summary("Stage 1 of 4"); await width(299);
+    await t.open("Intake"); await width(399);
+    await t.page.evaluate(() => fake.open("AAAAAAAA-0000-4000-8000-000000000002"));
+    await t.path(["Intake", "Manager review", "Security check", "Close out"]);
+    await width(299);
   },
 
   async "finish and reopen"(host) {

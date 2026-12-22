@@ -57,10 +57,12 @@ export class FormSession {
     private readonly configProblems: string[],
     columns: string[],
     private readonly debug: boolean,
+    onLayout: (stageOpen: boolean) => void,
   ) {
     this.link = openFormLink(session);
     this.link.onMessage = (message) => {
       if (message.type === "hello") this.publish(true);
+      else if (message.type === "layout") onLayout(message.stageOpen);
       else void this.run(message.command);
     };
     for (const column of columns) {

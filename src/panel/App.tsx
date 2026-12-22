@@ -13,7 +13,7 @@ export function App({ client, host }: { client: PanelClient; host: string }): Re
       <style>{styles}</style>
       <h2>BPF</h2>
       {snapshot ? (
-        <Stages snapshot={snapshot} version={state.version} send={client.send} />
+        <Stages snapshot={snapshot} version={state.version} send={client.send} onOpenChange={client.setStageOpen} />
       ) : (
         <p className="ach-bpf-summary" role="status">
           {status === "connecting" && "Loading…"}
@@ -38,7 +38,14 @@ export function App({ client, host }: { client: PanelClient; host: string }): Re
   );
 }
 
-function Stages({ snapshot, version, send }: { snapshot: Snapshot; version: number; send(c: Command): void }): React.ReactElement {
+interface StagesProps {
+  snapshot: Snapshot;
+  version: number;
+  send(command: Command): void;
+  onOpenChange(open: boolean): void;
+}
+
+function Stages({ snapshot, version, send, onOpenChange }: StagesProps): React.ReactElement {
   const { stages, position, total, completed } = snapshot;
   const [open, setOpen] = React.useState<{ index: number; key: string } | null>(null);
 
@@ -49,6 +56,10 @@ function Stages({ snapshot, version, send }: { snapshot: Snapshot; version: numb
     setShownPlace(place);
     setOpen(null);
   }
+
+  // A stage that has dropped out of the path is no longer drawn, so it does not count as open.
+  const anyOpen = stages.some((s) => s.index === open?.index && s.key === open.key);
+  React.useEffect(() => onOpenChange(anyOpen), [anyOpen, onOpenChange]);
 
   return (
     <>

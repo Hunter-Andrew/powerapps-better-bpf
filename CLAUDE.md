@@ -1,4 +1,4 @@
-# Better BPFl
+# Better BPF
 
 Read `docs/SPEC.md`, `docs/open-questions.md` and `docs/mockup/` before writing code.
 

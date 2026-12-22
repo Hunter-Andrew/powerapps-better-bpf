@@ -57,7 +57,9 @@ assert.match(state.form, /<Handler functionName="ach\.BetterBPF\.onLoad" library
 assert.ok(state.posts.filter((p) => /Definitions/.test(p.path)).every((p) => p.headers["mscrm.solutionuniquename"] === "BetterBPFTest"));
 assert.equal(state.posts.filter((p) => p.path.endsWith("/EntityDefinitions")).length, 1, "a second run does not create the table again");
 
+assert.match(state.form, /<Handler [^>]*parameters=""/);
 const before = state.form;
+state.form = before.replace('parameters=""', 'parameters="{&quot;debug&quot;: true}"');
 state.posts = [];
 await run("The test table is ready");
 assert.equal(state.form, before, "running again changes nothing on the form");

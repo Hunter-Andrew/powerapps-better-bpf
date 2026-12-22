@@ -42,6 +42,8 @@ export class PanelClient {
 
   send = (command: Command): void => this.link.send({ type: "command", command });
 
+  setStageOpen = (stageOpen: boolean): void => this.link.send({ type: "layout", stageOpen });
+
   dispose(): void {
     clearInterval(this.timer);
     this.link.close();

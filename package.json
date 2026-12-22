@@ -1,6 +1,6 @@
 {
   "name": "better-bpf",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Configurable BPF panel for Power Apps model-driven apps",
   "type": "commonjs",

@@ -4,7 +4,7 @@
   const ENTITY = "ach_bpftest";
   const SOLUTION = "BetterBPFTest";
   const LIBRARIES = ["ach_/betterbpf/test.config.js", "ach_/betterbpf/form.js"];
-  const HANDLER = { fn: "ach.BetterBPF.onLoad", library: "ach_/betterbpf/form.js", parameters: '{"debug": true}' };
+  const HANDLER = { fn: "ach.BetterBPF.onLoad", library: "ach_/betterbpf/form.js" };
   const T = "Microsoft.Dynamics.CRM.";
   let language = 1033;
 
@@ -141,8 +141,11 @@
     const events = child("events");
     const onload = [...events.children].find((e) => e.getAttribute("name") === "onload") ?? add(events, "event", { name: "onload", application: "false", active: "false" });
     const handlers = [...onload.children].find((c) => c.tagName === "Handlers") ?? add(onload, "Handlers");
-    if (![...handlers.children].some((h) => h.getAttribute("functionName") === HANDLER.fn))
-      add(handlers, "Handler", { functionName: HANDLER.fn, libraryName: HANDLER.library, handlerUniqueId: id(), enabled: "true", parameters: HANDLER.parameters, passExecutionContext: "true" });
+    const handler = [...handlers.children].find((h) => h.getAttribute("functionName") === HANDLER.fn);
+    // Earlier versions of this page turned on the connection details.
+    if (handler?.getAttribute("parameters") === '{"debug": true}') handler.setAttribute("parameters", "");
+    if (!handler)
+      add(handlers, "Handler", { functionName: HANDLER.fn, libraryName: HANDLER.library, handlerUniqueId: id(), enabled: "true", parameters: "", passExecutionContext: "true" });
     return new XMLSerializer().serializeToString(doc);
   }
 

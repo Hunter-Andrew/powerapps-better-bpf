@@ -139,7 +139,15 @@
   }
 
   fake.open = openForm;
-  fake.leave = () => { fake.page = { pageType: "entitylist", entityName: ENTITY }; forms.replaceChildren(); };
+  // Real Power Apps does not say what a form left behind reports, so each possibility can be tried.
+  fake.leave = (how = "context") => {
+    forms.replaceChildren();
+    if (how === "context") fake.page = { pageType: "entitylist", entityName: ENTITY };
+    if (how === "list address") history.pushState(null, "", `?pagetype=entitylist&etn=${ENTITY}`);
+    if (how === "other record address") history.pushState(null, "", "?pagetype=entityrecord&etn=systemuser&id=DDDDDDDD-0000-4000-8000-000000000001");
+    if (how === "form throws") fake.form.data.entity.getId = () => { throw new Error("Form is gone."); };
+    if (how === "script stops") for (let i = setTimeout(() => 0); i > 0; i--) clearInterval(i);
+  };
 
   const paneHost = document.getElementById("panel");
   let panel = null;
@@ -151,7 +159,11 @@
         const frame = document.createElement("iframe");
         frame.title = options.title;
         paneHost.replaceChildren(frame);
+        const size = (w) => (paneHost.style.width = `${w}px`);
+        size(options.width);
         panel = {
+          get width() { return parseInt(paneHost.style.width); },
+          set width(w) { size(w); },
           async navigate(page) {
             fake.navigated = page;
             frame.src = page.pageType === "custom" ? `/dev/pcf.html?recordId=${page.recordId}` : `/build/panel.html?data=${page.data}`;
@@ -175,7 +187,7 @@
   };
 
   window.addEventListener("load", () => {
-    if (params.has("finish")) BetterBPFConfigs[ENTITY].finish = { deactivate: true, statusReason: Number(params.get("finish")) };
+    BetterBPFConfigs[ENTITY].finish = params.has("finish") ? { deactivate: true, statusReason: Number(params.get("finish")) } : { deactivate: false };
     const start = params.get("record");
     if (start === "none") return;
     openForm(start === "new" ? null : start === "2" ? "AAAAAAAA-0000-4000-8000-000000000002" : "AAAAAAAA-0000-4000-8000-000000000001");
