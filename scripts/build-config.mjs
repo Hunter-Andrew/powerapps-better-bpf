@@ -12,13 +12,10 @@ export async function buildConfig(input) {
   } catch (e) {
     throw new Error(`${input}: ${e.message}`);
   }
-  const errors = (await loadCore()).validateConfig(config);
+  const { validateConfig, configScript } = await loadCore();
+  const errors = validateConfig(config);
   if (errors.length) throw new Error(`${input} is not valid:\n${errors.map((e) => `  - ${e}`).join("\n")}`);
-  delete config.$schema;
-  return `// Generated from ${basename(input)}. Do not edit.
-window.BetterBPFConfigs = window.BetterBPFConfigs || {};
-window.BetterBPFConfigs[${JSON.stringify(config.primaryEntityLogicalName)}] = ${JSON.stringify(config, null, 2)};
-`;
+  return configScript(config, basename(input));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -3,7 +3,7 @@ export const styles = `
 .ach-bpf *{box-sizing:border-box}
 .ach-bpf h2{margin:0;font-size:16px;font-weight:600}
 .ach-bpf-summary{color:#555b63;margin:4px 0 10px}
-.ach-bpf ol{list-style:none;margin:0;padding:0}
+.ach-bpf ol{list-style:none;margin:0;padding:0;container:ach-bpf/inline-size}
 .ach-bpf-stage{border-left:3px solid #c4c9d0;padding:0 0 6px 8px}
 .ach-bpf-stage.past,.ach-bpf-stage.current{border-color:#0f5c9c}
 .ach-bpf-head{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
@@ -23,6 +23,7 @@ textarea.ach-bpf-input{height:88px;padding:8px;resize:vertical}
 .ach-bpf-input.bad{border-color:#b10e1c;box-shadow:0 0 0 1px #b10e1c}
 .ach-bpf-lookup{flex:1;min-width:0;display:flex;gap:4px}
 .ach-bpf-lookup .ach-bpf-input{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+@container ach-bpf (max-width:360px){.ach-bpf-field{flex-direction:column;align-items:stretch;gap:4px}.ach-bpf-label{width:auto}.ach-bpf-field .ach-bpf-input,.ach-bpf-lookup{flex:none;width:100%}.ach-bpf-lookup .ach-bpf-input{flex:1;width:auto}}
 .ach-bpf-error{width:100%;color:#b10e1c;font-size:13px;overflow-wrap:anywhere}
 .ach-bpf-problems{border:1px solid #b10e1c;border-radius:4px;color:#b10e1c;padding:8px 10px;margin:0 0 10px;font-size:13px;overflow-wrap:anywhere}
 .ach-bpf-problems p{margin:0}.ach-bpf-problems p+p{margin-top:6px}

@@ -82,6 +82,15 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 44 | One collapsed line on mobile? | No. Always show every stage. |
 | 45 | Make the BPF's section taller so it can stay in view? | Yes, as tall as the form beside it, only on desktop. If it still does not work, leave it. |
 
+## Round 7: after the spike
+
+| # | Question | Decision |
+|---|---|---|
+| 46 | Detect that another person moved the record? | Not built, to stay consistent with Power Apps forms. The last save wins. Owner to confirm. |
+| 47 | Test with a second table? | Skipped. The owner will see it when deploying to a real dev environment. |
+| 48 | Setup guide | Short and clear, with a sample config that shows every capability. |
+| 49 | Narrow columns | Labels go above the fields. |
+
 ## Terminology and primary entity (owner, round 2)
 
 - **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.
@@ -94,9 +103,4 @@ Say so if any of these are wrong.
 
 - Button text and messages are English only. Field labels come from the form.
 - Finish with deactivation saves the form first, then sets completed on and status together in one update, so a failure cannot leave the record half finished.
-- How project repos consume the config build step is decided after the spike.
-
-## To verify in the spike
-
-- Whether a custom page in a side pane can exchange messages with the form in a supported way. Microsoft's PCF reference says calling `Xrm` methods the framework does not expose is unsupported.
-- Whether the custom page must be created by hand in Power Apps Studio, and which environment settings it needs.
+- Project repos need only their config and a copy of the schema. The check page in the environment makes the script, so nothing has to be installed. The build command remains as an alternative.

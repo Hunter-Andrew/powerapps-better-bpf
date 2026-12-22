@@ -7,7 +7,7 @@ export const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** Loads the same validator the form script uses, so the build and the panel can never disagree. */
 export async function loadCore() {
   const result = await build({
-    entryPoints: [resolve(root, "src/core/config.ts")],
+    entryPoints: [resolve(root, "src/core/index.ts")],
     bundle: true,
     format: "esm",
     write: false,

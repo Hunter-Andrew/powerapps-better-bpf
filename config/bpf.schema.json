@@ -1,0 +1,385 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Better BPF config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "primaryEntityLogicalName",
+    "columns",
+    "startStage",
+    "stages"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "primaryEntityLogicalName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Logical name of the table the BPF runs on, such as contoso_request."
+    },
+    "columns": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activeStage",
+        "activeStageKey",
+        "traversedPath",
+        "completedOn"
+      ],
+      "properties": {
+        "activeStage": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Text column. Shows the current stage's name in views and reports."
+        },
+        "activeStageKey": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Text column. The current stage's key."
+        },
+        "traversedPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Multiline text column. The keys of past stages, separated by commas."
+        },
+        "completedOn": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Date and time column. When the BPF was finished."
+        }
+      },
+      "description": "The four columns that hold where a record is."
+    },
+    "finish": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deactivate"
+      ],
+      "properties": {
+        "deactivate": {
+          "type": "boolean",
+          "description": "Whether Finish makes the record inactive."
+        },
+        "statusReason": {
+          "type": "integer",
+          "description": "Value of the inactive status reason to set. Needed when deactivate is true."
+        }
+      },
+      "if": {
+        "properties": {
+          "deactivate": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "statusReason"
+        ]
+      },
+      "description": "What happens when the user selects Finish. Leave out to keep the record active."
+    },
+    "startStage": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Key of the stage every record starts at."
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every stage, in any order. The next settings decide the path.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "name",
+          "next"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[^,\\s]+$",
+            "description": "Permanent ID of the stage, stored on records. No commas or spaces. Do not change it later."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What users see. Can be changed at any time."
+          },
+          "fields": {
+            "type": "array",
+            "description": "Fields shown in the stage, in order.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "column"
+              ],
+              "properties": {
+                "column": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Logical name of a column on the table. It must be on the form."
+                },
+                "visibleWhen": {
+                  "description": "When the field shows. Left out: always.",
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "$ref": "#/definitions/condition"
+                    }
+                  ]
+                },
+                "requiredWhen": {
+                  "description": "When the field is needed to move on. Left out: never. Ignored while the field is hidden.",
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "$ref": "#/definitions/condition"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "next": {
+            "description": "Where the stage leads: a stage key, null for the end, or a list of rules. The first rule that matches wins.",
+            "anyOf": [
+              {
+                "description": "A stage key, or null for the end.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "goTo"
+                  ],
+                  "properties": {
+                    "when": {
+                      "description": "Leave out on the last rule only: it is the otherwise.",
+                      "allOf": [
+                        {
+                          "$ref": "#/definitions/condition"
+                        }
+                      ]
+                    },
+                    "goTo": {
+                      "description": "A stage key, or null for the end.",
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "condition": {
+      "description": "A comparison, or a group: all, any or not.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "all"
+          ],
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/definitions/condition"
+              },
+              "description": "True when every condition is."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "any"
+          ],
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/definitions/condition"
+              },
+              "description": "True when at least one condition is."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "not"
+          ],
+          "properties": {
+            "not": {
+              "description": "True when the condition is not.",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/condition"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "column",
+            "op",
+            "value"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Logical name of a column on the table. It must be on the form."
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "neq",
+                "gt",
+                "gte",
+                "lt",
+                "lte",
+                "contains",
+                "beginsWith"
+              ],
+              "description": "How to compare."
+            },
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ],
+              "description": "A fixed value: text, number, true or false, a choice's number, a date (YYYY-MM-DD) or a lookup's GUID."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "column",
+            "op",
+            "value"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Logical name of a column on the table. It must be on the form."
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "neq"
+              ]
+            },
+            "value": {
+              "type": "null",
+              "description": "eq null: is empty. neq null: has a value."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "column",
+            "op",
+            "value"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Logical name of a column on the table. It must be on the form."
+            },
+            "op": {
+              "enum": [
+                "in"
+              ]
+            },
+            "value": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "description": "True when the column equals any of these."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "column",
+            "op",
+            "otherColumn"
+          ],
+          "properties": {
+            "column": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Logical name of a column on the table. It must be on the form."
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "neq",
+                "gt",
+                "gte",
+                "lt",
+                "lte",
+                "contains",
+                "beginsWith"
+              ]
+            },
+            "otherColumn": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Another column on the same record to compare with."
+            }
+          }
+        }
+      ]
+    }
+  }
+}

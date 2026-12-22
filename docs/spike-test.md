@@ -1,18 +1,16 @@
 # Spike test guide
 
-> For version **0.3.2**: the BPF Panel is a PCF **on the form**. Up to 0.2.4 it was in a side pane, which
+> **Passed** in a real environment with 0.3.2, on desktop and in the mobile app.
+>
+> For version **0.4.0**: the BPF Panel is a PCF **on the form**. Up to 0.2.4 it was in a side pane, which
 > does not work in the mobile app. The guide for that is in git history.
-
-This checks the riskiest assumptions: that the PCF finds its form's script, and that it can stay in view while
-the form scrolls. Everything has run only against a **fake form** so far, so any step here may fail. Please report
-what you see, including error text.
 
 Use a dev environment. You need the System Customizer or System Administrator role.
 
 ## 1. Import
 
 1. In [make.powerapps.com](https://make.powerapps.com), pick the dev environment.
-2. Download the zips from [spike/solutions](../spike/solutions). **Solutions > Import solution**: import `BetterBPF_0_3_2_0.zip`, then `BetterBPFTest_0_3_2_0.zip`.
+2. Download the zips from [spike/solutions](../spike/solutions). **Solutions > Import solution**: import `BetterBPF_0_4_0_0.zip`, then `BetterBPFTest_0_4_0_0.zip`.
 3. **Publish all customizations**. This also publishes anyone else's unpublished work in that environment.
 4. Open `https://<your-org>.crm.dynamics.com/WebResources/ach_/betterbpf/setup.html` (your environment's own
    address). Select **Create the test table** and wait for "The test table is ready". If you already have the test table
@@ -70,6 +68,7 @@ Reported by the owner on the side pane version, up to 0.2.4. The rules, saving a
 | Side pane narrower than about 300px | **Not possible** by script |
 | BPF on the form, on desktop and in the mobile app (0.3.0) | Works |
 | BPF staying in view on desktop | Works since 0.3.1 |
+| A stage with 14 fields, taller than the window (0.3.2) | Works |
 
 ## 4. Clean up
 

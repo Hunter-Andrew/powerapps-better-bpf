@@ -1,0 +1,115 @@
+{
+  "$schema": "./bpf.schema.json",
+  "primaryEntityLogicalName": "contoso_request",
+  "columns": {
+    "activeStage": "contoso_activestage",
+    "activeStageKey": "contoso_activestagekey",
+    "traversedPath": "contoso_traversedpath",
+    "completedOn": "contoso_completedon"
+  },
+  "finish": { "deactivate": true, "statusReason": 2 },
+  "startStage": "intake",
+  "stages": [
+    {
+      "key": "intake",
+      "name": "Intake",
+      "fields": [
+        { "column": "contoso_requesttype", "requiredWhen": true },
+        { "column": "contoso_amount", "requiredWhen": true },
+        { "column": "contoso_description" },
+        {
+          "column": "contoso_vendor",
+          "visibleWhen": { "column": "contoso_requesttype", "op": "in", "value": [1, 2] },
+          "requiredWhen": { "column": "contoso_amount", "op": "gte", "value": 1000 }
+        }
+      ],
+      "next": [
+        { "when": { "column": "contoso_requesttype", "op": "eq", "value": 3 }, "goTo": "travel_review" },
+        { "goTo": "manager_review" }
+      ]
+    },
+    {
+      "key": "travel_review",
+      "name": "Travel review",
+      "fields": [
+        { "column": "contoso_tripstart", "requiredWhen": true },
+        {
+          "column": "contoso_latebookingreason",
+          "visibleWhen": { "column": "contoso_tripstart", "op": "lt", "otherColumn": "contoso_bookby" },
+          "requiredWhen": true
+        }
+      ],
+      "next": [
+        { "when": { "column": "contoso_amount", "op": "lt", "value": 500 }, "goTo": null },
+        { "goTo": "close_out" }
+      ]
+    },
+    {
+      "key": "manager_review",
+      "name": "Manager review",
+      "fields": [
+        { "column": "contoso_costcenter", "requiredWhen": true },
+        {
+          "column": "contoso_justification",
+          "requiredWhen": {
+            "any": [
+              { "column": "contoso_amount", "op": "gt", "value": 5000 },
+              { "column": "contoso_description", "op": "contains", "value": "urgent" }
+            ]
+          }
+        }
+      ],
+      "next": [
+        {
+          "when": {
+            "all": [
+              { "column": "contoso_requesttype", "op": "eq", "value": 2 },
+              {
+                "any": [
+                  { "column": "contoso_amount", "op": "gt", "value": 25000 },
+                  { "not": { "column": "contoso_vendor", "op": "eq", "value": "11111111-2222-3333-4444-555555555555" } }
+                ]
+              }
+            ]
+          },
+          "goTo": "legal_review"
+        },
+        { "when": { "column": "contoso_amount", "op": "gt", "value": 10000 }, "goTo": "finance_review" },
+        { "goTo": "close_out" }
+      ]
+    },
+    {
+      "key": "legal_review",
+      "name": "Legal review",
+      "fields": [{ "column": "contoso_contractapproved", "requiredWhen": true }],
+      "next": [
+        { "when": { "column": "contoso_amount", "op": "gt", "value": 10000 }, "goTo": "finance_review" },
+        { "goTo": "close_out" }
+      ]
+    },
+    {
+      "key": "finance_review",
+      "name": "Finance review",
+      "fields": [
+        { "column": "contoso_budget", "requiredWhen": true },
+        {
+          "column": "contoso_overbudgetreason",
+          "visibleWhen": {
+            "all": [
+              { "column": "contoso_budget", "op": "neq", "value": null },
+              { "column": "contoso_amount", "op": "gt", "otherColumn": "contoso_budget" }
+            ]
+          },
+          "requiredWhen": true
+        }
+      ],
+      "next": "close_out"
+    },
+    {
+      "key": "close_out",
+      "name": "Close out",
+      "fields": [{ "column": "contoso_closingnotes" }],
+      "next": null
+    }
+  ]
+}

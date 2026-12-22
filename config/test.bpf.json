@@ -1,4 +1,5 @@
 {
+  "$schema": "./bpf.schema.json",
   "primaryEntityLogicalName": "ach_bpftest",
   "columns": {
     "activeStage": "ach_activestage",

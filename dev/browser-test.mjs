@@ -272,6 +272,20 @@ const tests = {
     }));
   },
 
+  async "labels go above fields in a narrow column"() {
+    const t = await openPage();
+    await t.open("Manager review");
+    const place = () => t.panel.locator(".ach-bpf-field").evaluateAll((all) => all.map((f) => {
+      const [label, input] = [f.querySelector("label"), f.querySelector("input,select,textarea,.ach-bpf-lookup")].map((e) => e.getBoundingClientRect());
+      return { above: label.bottom <= input.top, share: input.width / f.clientWidth };
+    }));
+    const narrow = await place();
+    assert.equal(narrow.length, 14);
+    assert.ok(narrow.every((f) => f.above && f.share > 0.99), "above, and the field takes the full width");
+    await t.page.setViewportSize({ width: 2200, height: 860 });
+    await until(async () => (await place()).every((f) => !f.above && f.share < 0.9), "beside when there is room");
+  },
+
   async "a stage taller than the window"() {
     // On a long form and a short one, whether or not the page allows the panel to be held.
     for (const [short, transform] of [[false, ""], [false, "translateX(0)"], [true, ""], [true, "translateX(0)"]]) {
