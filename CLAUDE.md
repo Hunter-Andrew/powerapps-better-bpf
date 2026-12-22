@@ -2,7 +2,7 @@
 
 Read `docs/SPEC.md`, `docs/open-questions.md` and `docs/mockup/` before writing code.
 
-- Do not build until the owner has answered `docs/open-questions.md`. Record answers there.
+- Do not build until the owner has answered `docs/open-questions.md`. Record answers there; they override the spec.
 - Do the spike (spec section 7) before the rest, and report its result. If any part fails, stop and present options.
 - Touch only the dev environment the owner names. Ask before importing, publishing or deleting anything in it.
 - Never commit credentials.
