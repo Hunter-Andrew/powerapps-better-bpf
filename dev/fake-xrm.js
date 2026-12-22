@@ -157,9 +157,15 @@
 
   const paneHost = document.getElementById("panel");
   let panel = null;
+  let collapsed = false;
+  // What dragging the app's own edge does. The app never goes below its minimum.
+  fake.dragEdge = (w) => { paneHost.style.width = `${Math.max(300, w)}px`; };
+
   window.Xrm = {
     App: { sidePanes: {
-      state: 1,
+      // Collapsed, the app shows only the strip of buttons.
+      get state() { return collapsed ? 0 : 1; },
+      set state(s) { collapsed = s === 0; paneHost.style.minWidth = paneHost.style.maxWidth = collapsed ? "0" : ""; },
       getPane: () => panel ?? undefined,
       getSelectedPane: () => panel ?? undefined,
       async createPane(options) {

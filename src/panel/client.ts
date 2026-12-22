@@ -46,6 +46,8 @@ export class PanelClient {
 
   reportWidth = (width: number): void => this.link.send({ type: "width", width });
 
+  resize = (by: number, done: boolean): void => this.link.send({ type: "resize", by, done });
+
   dispose(): void {
     clearInterval(this.timer);
     this.link.close();

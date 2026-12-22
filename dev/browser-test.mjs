@@ -252,21 +252,21 @@ const tests = {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     const t = await openPage(host, "", context);
     const width = (u, w) => until(async () => (await u.page.locator("#panel iframe").boundingBox()).width === w - 1, `width ${w}`);
-    const drag = (w) => t.page.evaluate((w) => (document.getElementById("panel").style.width = `${w}px`), w);
+    const drag = (w) => t.page.evaluate((w) => fake.dragEdge(w), w);
     const saved = () => t.page.evaluate(() => JSON.parse(localStorage.getItem("ach_bpfpanel_widths")));
     const settle = () => new Promise((r) => setTimeout(r, 1000));
     await t.summary("Stage 2 of 5"); await settle();
     assert.equal(await saved(), null, "sizing it ourselves saves nothing");
 
     // Collapsing the pane, passing through smaller widths, is not a resize.
-    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 0));
-    for (const w of [250, 100, 48]) { await drag(w); await new Promise((r) => setTimeout(r, w === 48 ? 1000 : 60)); }
-    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 1));
-    for (const w of [100, 1, 150, 260, 300]) { await drag(w); await new Promise((r) => setTimeout(r, w === 1 ? 1000 : 60)); }
+    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 0)); await settle();
+    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 1)); await settle();
+    const animate = (w) => t.page.evaluate((w) => Object.assign(document.getElementById("panel").style, { minWidth: w === 300 ? "" : "0", width: `${w}px` }), w);
+    for (const w of [100, 1, 150, 260, 300]) { await animate(w); await new Promise((r) => setTimeout(r, w === 1 ? 1000 : 60)); }
     await settle();
     assert.equal(await saved(), null, "collapsing the pane saves nothing");
     // Neither is a change caused by the browser window.
-    await t.page.setViewportSize({ width: 1000, height: 860 }); await drag(280); await settle();
+    await t.page.setViewportSize({ width: 1000, height: 860 }); await drag(320); await settle();
     assert.equal(await saved(), null, "resizing the window saves nothing");
     await drag(300); await t.page.setViewportSize({ width: 1280, height: 860 }); await settle();
 
@@ -281,16 +281,96 @@ const tests = {
     await u.summary("Stage 1 of 4"); await width(u, 340);
     await u.open("Intake"); await width(u, 520); await settle();
     assert.deepEqual(await saved(), { open: 520, collapsed: 340 }, "no drift");
+  },
 
-    // Down to the numbers alone. Opening a stage still gives its fields room.
-    await t.open("Manager review"); await width(t, 340); await settle();
-    await drag(50); await settle();
+  async "narrower than the app allows"(host) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    const t = await openPage(host, "", context);
+    const frame = (u) => u.page.locator("#panel iframe").boundingBox();
+    const width = (u, w) => until(async () => Math.abs((await frame(u)).width - w) <= 1, `width ${w}`);
+    const saved = () => t.page.evaluate(() => JSON.parse(localStorage.getItem("ach_bpfpanel_widths")));
+    const settle = () => new Promise((r) => setTimeout(r, 1000));
+    const full = async (u) => assert.equal(await u.page.evaluate(() => Math.round(document.getElementById("form").getBoundingClientRect().right - document.getElementById("dock").getBoundingClientRect().left)), 0, "the form fills the space");
+    const pull = async (u, by) => {
+      const box = await frame(u);
+      const [x, y] = [box.x + 4, box.y + 500];
+      await u.page.mouse.move(x, y); await u.page.mouse.down();
+      await u.page.mouse.move(x - by / 2, y, { steps: 4 }); await u.page.mouse.move(x - by, y, { steps: 4 });
+      await u.page.mouse.up();
+    };
+    await t.summary("Stage 2 of 5"); await width(t, 299); await settle();
+
+    await pull(t, -120); await width(t, 180); await full(t);
+    await pull(t, -400); await width(t, 50); await full(t); await settle(); await width(t, 50);
     assert.equal((await saved()).collapsed, 50);
     const list = t.panel.locator(".ach-bpf");
     assert.ok(await list.evaluate((e) => e.scrollWidth <= e.clientWidth), "nothing is cut off");
     if (shots) await t.page.screenshot({ path: `${shots}/${host}-50px.png` });
-    await t.panel.locator(".ach-bpf-mark").nth(1).click(); await width(t, 520);
+
+    // Opening a stage gives its fields room, and closing it goes back.
+    await t.panel.locator(".ach-bpf-mark").nth(1).click(); await width(t, 399); await full(t);
+    await pull(t, 60); await width(t, 459); await settle();
+    await pull(t, -400); await width(t, 299); await settle();
+    assert.deepEqual(await saved(), { open: 300, collapsed: 50 });
     await t.open("Manager review"); await width(t, 50);
+
+    // The next record does not jump back to the normal width while it loads.
+    await t.page.evaluate(() => {
+      window.widest = 0;
+      const look = () => { const f = document.querySelector("#panel iframe"); window.widest = Math.max(window.widest, f.offsetWidth); requestAnimationFrame(look); };
+      look();
+      fake.open("AAAAAAAA-0000-4000-8000-000000000002");
+    });
+    await t.summary("Stage 1 of 4"); await settle();
+    await width(t, 50);
+    assert.equal(await t.page.evaluate(() => window.widest), 50);
+
+    // Collapsing the whole side bar still works, and so does expanding it.
+    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 0)); await width(t, 0);
+    await settle(); await width(t, 0);
+    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 1)); await width(t, 50);
+    await settle();
+
+    // The app's own edge takes over again when it is dragged wider.
+    for (const w of [310, 340, 380]) { await t.page.evaluate((w) => fake.dragEdge(w), w); await new Promise((r) => setTimeout(r, 60)); }
+    await width(t, 379); await settle();
+    assert.ok(Math.abs((await saved()).collapsed - 380) <= 1, JSON.stringify(await saved()));
+
+    // Keyboard, a new page, and leaving.
+    await t.panel.getByRole("separator").focus();
+    for (let i = 0; i < 10; i++) await t.page.keyboard.press("ArrowRight");
+    await until(async () => (await saved()).collapsed < 190, "arrow keys");
+    const u = await openPage(host, "", context);
+    await u.summary("Stage 2 of 5"); await width(u, (await saved()).collapsed); await full(u);
+    await u.page.evaluate(() => fake.leave());
+    await until(async () => (await u.page.locator("#panel iframe").count()) === 0, "panel removed");
+    await until(() => u.page.evaluate(() => !document.querySelector("[data-ach-bpf-narrow],#ach_bpfpanel_narrow")), "nothing left behind");
+  },
+
+  async "an app update that defeats the narrow width"(host) {
+    const updates = {
+      "minimum enforced harder": () => document.head.insertAdjacentHTML("beforeend", "<style>html body #dock #panel{min-width:300px!important}</style>"),
+      "form no longer fills the space": () => (document.getElementById("form").style.flex = "0 0 932px"),
+      "panes placed another way": () => { document.getElementById("dock").style.cssText = "position:absolute;left:932px;top:41px;bottom:0"; },
+      "page cannot be changed": () => { document.head.append = () => { throw new Error("Simulated"); }; },
+      "minimum enforced by script": () => { const p = document.getElementById("panel"); setInterval(() => p.style.setProperty("width", "300px", "important"), 50); },
+    };
+    await Promise.all(Object.entries(updates).map(async ([name, update]) => {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await context.addInitScript(() => localStorage.setItem("ach_bpfpanel_widths", JSON.stringify({ collapsed: 60, open: 400 })));
+      const t = await openPage(host, "record=none", context);
+      await t.page.evaluate(update);
+      await t.page.evaluate(() => fake.open("AAAAAAAA-0000-4000-8000-000000000001"));
+      await t.summary("Stage 2 of 5");
+      await new Promise((r) => setTimeout(r, 3500));
+      const width = async () => Math.round((await t.page.locator("#panel iframe").boundingBox()).width);
+      assert.equal(await width(), 299, `${name}: normal width`);
+      assert.equal(await t.page.evaluate(() => document.querySelectorAll("[data-ach-bpf-narrow],#ach_bpfpanel_narrow").length), 0, `${name}: nothing left behind`);
+      await t.open("Manager review");
+      await t.fill("Justification", "Still works");
+      await until(async () => (await t.value("justification")) === "Still works", `${name}: panel still works`);
+      if (name !== "minimum enforced by script") await until(async () => (await width()) === 399, `${name}: wider for a stage`);
+    }));
   },
 
   async "a collapsed side bar stays collapsed"(host) {
@@ -305,7 +385,6 @@ const tests = {
     };
     await t.summary("Stage 2 of 5");
     assert.equal(await state(), 1);
-    assert.equal(await t.page.evaluate(() => Xrm.App.sidePanes.getPane().badge), 2, "the button shows the stage number");
     await t.page.evaluate(() => (Xrm.App.sidePanes.state = 0));
     await new Promise((r) => setTimeout(r, 700));
     await again(); assert.equal(await state(), 0);
@@ -350,9 +429,17 @@ const tests = {
 
     // Reactivate from the panel.
     await t.page.evaluate(() => (fake.failNextUpdate = true));
+    const dialog = t.panel.getByRole("dialog");
+    const confirm = () => dialog.getByRole("button", { name: "Reactivate" }).click();
+    assert.equal(await t.panel.getByText("Status reason").count() && (await t.panel.getByText("Status reason").isVisible()), false, "no status reason until asked");
     await t.button("Reactivate").click();
+    if (shots) await t.page.screenshot({ path: `${shots}/${host}-reactivate.png` });
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    assert.equal(await dialog.count(), 0, "cancel closes it");
+    await t.summary("Complete (read-only)");
+    await t.button("Reactivate").click(); await confirm();
     await t.alert(/Simulated update failure/);
-    await t.button("Reactivate").click();
+    await t.button("Reactivate").click(); await confirm();
     await t.summary("Stage 2 of 2");
     const back = await t.page.evaluate(() => fake.lastUpdate.data);
     assert.deepEqual([back.statecode, back.statuscode, back.ach_completedon], [0, 1, null], "the default is offered first");
@@ -361,9 +448,10 @@ const tests = {
     await t.open("Close out"); await t.button("Finish").click();
     await t.summary("Complete (read-only)");
     await t.open("Close out");
-    assert.deepEqual(await t.field("Status Reason").locator("option").allInnerTexts(), ["Active", "On Hold"]);
-    await t.field("Status Reason").selectOption({ label: "On Hold" });
     await t.button("Reactivate").click();
+    assert.deepEqual(await dialog.locator("option").allInnerTexts(), ["Active", "On Hold"]);
+    await dialog.locator("select").selectOption({ label: "On Hold" });
+    await confirm();
     await t.summary("Stage 2 of 2");
     assert.equal(await t.page.evaluate(() => fake.lastUpdate.data.statuscode), 302570000);
 
@@ -392,9 +480,7 @@ const tests = {
     await only.summary("Complete (read-only)");
     assert.equal(await only.page.evaluate(() => fake.lastUpdate.data.statuscode), 302570001);
     await only.open("Close out");
-    await only.button("Reactivate").waitFor();
-    assert.equal(await only.field("Status Reason").count(), 0);
-    await only.button("Reactivate").click();
+    await only.button("Reactivate").click(); // Nothing to choose, so it does not ask.
     await only.summary("Stage 2 of 2");
 
     for (const [status, reason] of [["99", /99 does not exist/], ["1", /not an inactive status/]]) {

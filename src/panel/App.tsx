@@ -12,12 +12,13 @@ export function App({ client, host }: { client: PanelClient; host: string }): Re
   const { snapshot, status } = state;
   const root = React.useRef<HTMLDivElement>(null);
   const connected = snapshot !== null;
-  const [narrow, setNarrow] = React.useState(false);
+  const [width, setWidth] = React.useState(0);
+  const narrow = width > 0 && width < NARROW;
   React.useEffect(() => {
     if (!connected || !root.current) return;
     const element = root.current;
     const observer = new ResizeObserver(() => {
-      setNarrow(element.offsetWidth > 0 && element.offsetWidth < NARROW);
+      setWidth(element.offsetWidth);
       client.reportWidth(element.offsetWidth);
     });
     observer.observe(element);
@@ -25,32 +26,71 @@ export function App({ client, host }: { client: PanelClient; host: string }): Re
   }, [client, connected]);
   const debug = status === "unreachable" || snapshot?.debug;
   return (
-    <div className={narrow ? "ach-bpf narrow" : "ach-bpf"} ref={root}>
-      <style>{styles}</style>
-      <h2>BPF</h2>
-      {snapshot ? (
-        <Stages snapshot={snapshot} version={state.version} send={client.send} onOpenChange={client.setStageOpen} />
-      ) : (
-        <p className="ach-bpf-summary" role="status">
-          {status === "connecting" && "Loading…"}
-          {status === "closed" && "No record is open."}
-          {status === "unreachable" && "The panel cannot reach the form. Refresh the page. If this keeps happening, send the details below to your administrator."}
-        </p>
-      )}
-      {debug && (
-        <div className="ach-bpf-debug">
-          host: {host}
-          <br />
-          origin: {location.origin}
-          <br />
-          framed: {String(window !== window.parent)}
-          <br />
-          session: {client.session}
-          <br />
-          status: {status}
-        </div>
-      )}
+    <div className="ach-bpf-panel" data-ach-bpf-session={client.session}>
+      <div className={narrow ? "ach-bpf narrow" : "ach-bpf"} ref={root}>
+        <style>{styles}</style>
+        <h2>BPF</h2>
+        {snapshot ? (
+          <Stages snapshot={snapshot} version={state.version} send={client.send} onOpenChange={client.setStageOpen} />
+        ) : (
+          <p className="ach-bpf-summary" role="status">
+            {status === "connecting" && "Loading…"}
+            {status === "closed" && "No record is open."}
+            {status === "unreachable" && "The panel cannot reach the form. Refresh the page. If this keeps happening, send the details below to your administrator."}
+          </p>
+        )}
+        {debug && (
+          <div className="ach-bpf-debug">
+            host: {host}
+            <br />
+            origin: {location.origin}
+            <br />
+            framed: {String(window !== window.parent)}
+            <br />
+            session: {client.session}
+            <br />
+            status: {status}
+          </div>
+        )}
+      </div>
+      {connected && <Handle width={width} resize={client.resize} />}
     </div>
+  );
+}
+
+const KEY_STEP = 20;
+
+/** The panel's left edge. Unlike the app's own edge, it can go below the app's minimum width. */
+function Handle({ width, resize }: { width: number; resize(by: number, done: boolean): void }): React.ReactElement {
+  const start = React.useRef<number | null>(null);
+  // Screen positions, because the panel itself moves while it is dragged.
+  const end = (e: React.PointerEvent) => {
+    if (start.current === null) return;
+    resize(start.current - e.screenX, true);
+    start.current = null;
+  };
+  return (
+    <div
+      className="ach-bpf-handle"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Panel width"
+      aria-valuenow={width}
+      tabIndex={0}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        start.current = e.screenX;
+      }}
+      onPointerMove={(e) => start.current !== null && resize(start.current - e.screenX, false)}
+      onPointerUp={end}
+      onPointerCancel={end}
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        resize(e.key === "ArrowLeft" ? KEY_STEP : -KEY_STEP, true);
+      }}
+    />
   );
 }
 
@@ -124,35 +164,47 @@ interface ReactivateProps {
   send(command: Command): void;
 }
 
-/** Asks for a status reason only when there is more than one to choose from. */
+/** Asks for a status reason first, when there is more than one to choose from. */
 function Reactivate({ reasons, initial, busy, send }: ReactivateProps): React.ReactElement {
   const id = React.useId();
-  const [picked, setPicked] = React.useState<number | null>(null);
-  const value = picked ?? initial ?? reasons[0]?.value ?? null;
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const [value, setValue] = React.useState<number | null>(null);
+  const start = () => {
+    if (reasons.length === 0) return send({ kind: "reactivate", statusReason: null });
+    setValue(initial ?? reasons[0].value);
+    dialog.current?.showModal();
+  };
   return (
     <>
-      {reasons.length > 0 && (
-        <div className="ach-bpf-field">
-          <label htmlFor={id} className="ach-bpf-label">
-            Status Reason
-          </label>
-          <select id={id} className="ach-bpf-input" disabled={busy} value={value ?? ""} onChange={(e) => setPicked(Number(e.target.value))}>
-            {reasons.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.text}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-      <button
-        type="button"
-        className="ach-bpf-button"
-        disabled={busy}
-        onClick={() => send({ kind: "reactivate", statusReason: reasons.length > 0 ? value : null })}
-      >
+      <button type="button" className="ach-bpf-button" disabled={busy} onClick={start}>
         Reactivate
       </button>
+      <dialog ref={dialog} className="ach-bpf-dialog" aria-labelledby={`${id}t`}>
+        <h3 id={`${id}t`}>Reactivate this record?</h3>
+        <label htmlFor={id}>Status reason after reactivating</label>
+        <select id={id} className="ach-bpf-input" value={value ?? ""} onChange={(e) => setValue(Number(e.target.value))}>
+          {reasons.map((r) => (
+            <option key={r.value} value={r.value}>
+              {r.text}
+            </option>
+          ))}
+        </select>
+        <div className="ach-bpf-actions">
+          <button type="button" className="ach-bpf-button" onClick={() => dialog.current?.close()}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="ach-bpf-button primary"
+            onClick={() => {
+              dialog.current?.close();
+              send({ kind: "reactivate", statusReason: value });
+            }}
+          >
+            Reactivate
+          </button>
+        </div>
+      </dialog>
     </>
   );
 }

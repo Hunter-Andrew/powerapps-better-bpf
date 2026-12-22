@@ -1,6 +1,7 @@
 import { allColumns, validateConfig } from "../core/config";
 import type { BPFConfig } from "../core/types";
 import { claimPanel, closePanel, ownsPanel, PANEL_ID } from "../sidePane";
+import { NarrowPane } from "./narrow";
 import { watchForLeaving } from "./page";
 import { FormSession } from "./session";
 import { PanelWidth } from "./width";
@@ -62,31 +63,29 @@ export async function onLoad(context: Xrm.Events.EventContext, loadOptions: Load
   const sessionId = crypto.randomUUID();
   claimPanel(sessionId);
   const usable = config && problems.length === 0;
-  const width = new PanelWidth(isCollapsed, (pixels) => {
+  const isShowing = () => ownsPanel(sessionId) && !isCollapsed() && sidePanes().getSelectedPane()?.paneId === PANEL_ID;
+  const narrow = new NarrowPane(sessionId, isShowing, (wide) => width.widened(wide), () => width.narrowFailed());
+  const width: PanelWidth = new PanelWidth(isCollapsed, (pixels) => {
     const pane = ownsPanel(sessionId) ? sidePanes().getPane(PANEL_ID) : undefined;
     if (pane) pane.width = pixels;
-  });
-  const session = new FormSession(sessionId, form, config, problems, usable ? allColumns(config) : [], loadOptions.debug === true, width, (position) => {
-    // The stage number stays visible on the panel's button while the side bar is collapsed.
-    const pane = ownsPanel(sessionId) ? sidePanes().getPane(PANEL_ID) : undefined;
-    if (pane && position > 0) pane.badge = position;
-  });
+  }, narrow);
+  const session = new FormSession(sessionId, form, config, problems, usable ? allColumns(config) : [], loadOptions.debug === true, width);
   active = {
     session,
     stopWatching: watchForLeaving(form, () => {
       stop();
       closePanel(Xrm, sessionId);
+      setTimeout(() => !active && NarrowPane.clear(), 1000);
     }),
   };
 
   const existing = sidePanes().getPane(PANEL_ID);
-  const panel = existing ?? (await sidePanes().createPane({ paneId: PANEL_ID, title: "BPF", canClose: false, width: PanelWidth.initial(), keepBadgeOnSelect: true }));
+  const panel = existing ?? (await sidePanes().createPane({ paneId: PANEL_ID, title: "BPF", canClose: false, width: PanelWidth.initial() }));
   // The user may have moved on while the panel was being created: to another form with a BPF, or elsewhere.
   if (active?.session !== session) return closePanel(Xrm, sessionId);
   width.show(false);
   if (!existing && wasCollapsed()) sidePanes().state = PANES_COLLAPSED;
   active.collapseTimer = setInterval(rememberCollapsed, COLLAPSE_CHECK_MS);
-  session.publish(true);
   await panel.navigate(
     loadOptions.customPage
       ? // Param("recordId") is the one free value a custom page can receive that is checked to be a GUID.

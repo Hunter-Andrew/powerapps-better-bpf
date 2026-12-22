@@ -32,6 +32,14 @@ textarea.ach-bpf-input{height:88px;padding:8px;resize:vertical}
 .ach-bpf-button.square{width:44px;padding:0;flex-shrink:0}
 .ach-bpf-button:disabled{opacity:.6;cursor:default}
 .ach-bpf button:focus-visible,.ach-bpf-input:focus-visible{outline:2px solid #0f5c9c;outline-offset:2px}
+.ach-bpf-panel{position:relative;height:100%}
+.ach-bpf-handle{position:absolute;inset:0 auto 0 0;width:8px;cursor:col-resize;touch-action:none}
+.ach-bpf-handle:hover,.ach-bpf-handle:active,.ach-bpf-handle:focus-visible{background:#0f5c9c55;outline:0}
+.ach-bpf-dialog{width:calc(100% - 32px);max-width:340px;border:1px solid #c4c9d0;border-radius:6px;padding:16px;color:inherit;box-shadow:0 8px 24px #0004}
+.ach-bpf-dialog::backdrop{background:#0006}
+.ach-bpf-dialog h3{margin:0 0 12px;font-size:16px;font-weight:600}
+.ach-bpf-dialog label{display:block;margin-bottom:4px;font-size:13px}
+.ach-bpf-dialog .ach-bpf-input{width:100%;margin-bottom:16px}
 .ach-bpf.narrow{padding:8px 3px;scrollbar-width:none}
 .ach-bpf.narrow h2,.ach-bpf.narrow .ach-bpf-summary,.ach-bpf.narrow .ach-bpf-name,.ach-bpf.narrow .ach-bpf-note{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ach-bpf.narrow .ach-bpf-stage{padding-left:5px}

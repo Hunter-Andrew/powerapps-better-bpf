@@ -68,13 +68,13 @@ export class FormSession {
     columns: string[],
     private readonly debug: boolean,
     private readonly width: PanelWidth,
-    private readonly onPosition: (position: number) => void,
   ) {
     this.link = openFormLink(session);
     this.link.onMessage = (message) => {
       if (message.type === "hello") this.publish(true);
       else if (message.type === "layout") width.show(message.stageOpen);
       else if (message.type === "width") width.measured(message.width);
+      else if (message.type === "resize") width.resize(message.by, message.done);
       else void this.run(message.command);
     };
     for (const column of columns) {
@@ -105,7 +105,7 @@ export class FormSession {
 
   // --- What the panel shows ---
 
-  publish(always = false): void {
+  private publish(always = false): void {
     this.watchState();
     if (!this.busy && this.restoreSubmitModes && this.form.ui.getFormType() !== FORM_CREATE) {
       this.restoreSubmitModes();
@@ -117,7 +117,6 @@ export class FormSession {
     const text = JSON.stringify(snapshot);
     if (!always && text === this.lastSent) return;
     this.lastSent = text;
-    this.onPosition(snapshot.position);
     this.link.send({ type: "snapshot", snapshot });
   }
 

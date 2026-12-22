@@ -66,4 +66,6 @@ export type PanelMessage = { type: "hello" } | { type: "command"; command: Comma
   /** Whether a stage is open, so the side pane can be sized to fit. */
   | { type: "layout"; stageOpen: boolean }
   /** How wide the panel's content is, sent when it changes. */
-  | { type: "width"; width: number };
+  | { type: "width"; width: number }
+  /** The user is dragging the panel's edge: how much wider than when they started. */
+  | { type: "resize"; by: number; done: boolean };
