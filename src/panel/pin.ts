@@ -38,6 +38,7 @@ export function pin(slot: HTMLElement, panel: HTMLElement, onStatus: (status: st
   let way: Way = "held";
   let proven = false;
   let covered: number | null = null;
+  let known: HTMLElement | null = null;
   let frame = 0;
   let scrolledAt = 0;
   let measuredAt = 0;
@@ -77,7 +78,11 @@ export function pin(slot: HTMLElement, panel: HTMLElement, onStatus: (status: st
     const own = slot.getBoundingClientRect();
     if (own.width === 0) return null; // On a form tab that is not showing.
     const row = find(slot, (e) => e.clientWidth > own.width * 1.3);
-    const scroller = row && (scrolls(row) ? row : find(row, scrolls));
+    // Remembered, because limiting the panel's height can be what stops the form scrolling. Forgetting
+    // it then would remove the limit, and the panel would flicker between the two.
+    if (known && !(row && known.contains(row))) known = null;
+    const scroller = row && (scrolls(row) ? row : find(row, scrolls) ?? known);
+    known = scroller;
     const view = scroller?.getBoundingClientRect();
     const top = Math.max(0, view?.top ?? 0) + GAP + (covered ?? 0);
     const height = Math.min(window.innerHeight, view?.bottom ?? 0) - top - GAP;

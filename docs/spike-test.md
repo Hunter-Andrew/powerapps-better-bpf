@@ -1,6 +1,6 @@
 # Spike test guide
 
-> For version **0.3.1**: the BPF Panel is a PCF **on the form**. Up to 0.2.4 it was in a side pane, which
+> For version **0.3.2**: the BPF Panel is a PCF **on the form**. Up to 0.2.4 it was in a side pane, which
 > does not work in the mobile app. The guide for that is in git history.
 
 This checks the riskiest assumptions: that the PCF finds its form's script, and that it can stay in view while
@@ -12,7 +12,7 @@ Use a dev environment. You need the System Customizer or System Administrator ro
 ## 1. Import
 
 1. In [make.powerapps.com](https://make.powerapps.com), pick the dev environment.
-2. Download the zips from [spike/solutions](../spike/solutions). **Solutions > Import solution**: import `BetterBPF_0_3_1_0.zip`, then `BetterBPFTest_0_3_1_0.zip`.
+2. Download the zips from [spike/solutions](../spike/solutions). **Solutions > Import solution**: import `BetterBPF_0_3_2_0.zip`, then `BetterBPFTest_0_3_2_0.zip`.
 3. **Publish all customizations**. This also publishes anyone else's unpublished work in that environment.
 4. Open `https://<your-org>.crm.dynamics.com/WebResources/ach_/betterbpf/setup.html` (your environment's own
    address). Select **Create the test table** and wait for "The test table is ready". If you already have the test table
@@ -32,6 +32,7 @@ where you want it, then **Components > + Component > Get more components > BPF P
 | B1 | Open a test record | The BPF shows on the right of the form, all stages closed | |
 | B2 | Scroll down the form | The BPF stays in view. Its section may be as tall as the form beside it. If it scrolls away, see below | |
 | B3 | While scrolled down, open a stage and edit a field | It stays in view, and the edit reaches the form | |
+| B3a | Open **Manager review**, which has 14 fields. Scroll with the mouse over the BPF | The BPF fits in the window and scrolls inside, down to Closing Notes and the buttons | |
 | B4 | Go to **Second Tab** | The BPF is there too, on the left, at the same stage. Nothing is left over from the first form tab | |
 | B5 | Move between records, then to a list, then to a user record | The BPF always matches the record, and is gone elsewhere | |
 | B6 | New record: fill in Name, Request Type, Amount and Description, then **Next stage** | One save, then "Stage 2" | |
@@ -68,7 +69,7 @@ Reported by the owner on the side pane version, up to 0.2.4. The rules, saving a
 | Side pane in the mobile app | **Not possible.** Power Apps blocks side panes there |
 | Side pane narrower than about 300px | **Not possible** by script |
 | BPF on the form, on desktop and in the mobile app (0.3.0) | Works |
-| BPF staying in view on desktop | **Failed** in 0.3.0. New approach in 0.3.1, not yet confirmed |
+| BPF staying in view on desktop | Works since 0.3.1 |
 
 ## 4. Clean up
 

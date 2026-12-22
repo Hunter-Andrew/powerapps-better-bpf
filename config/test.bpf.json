@@ -26,7 +26,17 @@
         { "column": "ach_justification", "requiredWhen": { "column": "ach_amount", "op": "gt", "value": 5000 } },
         { "column": "ach_costcenter", "requiredWhen": true },
         { "column": "ach_requester" },
-        { "column": "ach_neededby" }
+        { "column": "ach_neededby" },
+        { "column": "ach_requesttype" },
+        { "column": "ach_amount" },
+        { "column": "ach_description" },
+        { "column": "ach_budget" },
+        { "column": "ach_overbudgetreason" },
+        { "column": "ach_counterparty" },
+        { "column": "ach_termmonths" },
+        { "column": "ach_securityapproved" },
+        { "column": "ach_meetingon" },
+        { "column": "ach_closingnotes" }
       ],
       "next": [
         {

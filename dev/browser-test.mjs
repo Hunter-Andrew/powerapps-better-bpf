@@ -272,6 +272,43 @@ const tests = {
     }));
   },
 
+  async "a stage taller than the window"() {
+    // On a long form and a short one, whether or not the page allows the panel to be held.
+    for (const [short, transform] of [[false, ""], [false, "translateX(0)"], [true, ""], [true, "translateX(0)"]]) {
+      const name = `${short ? "short" : "long"} form, ${transform ? "following" : "held"}`;
+      const t = await openPage("", await browser.newContext({ viewport: { width: 1280, height: 600 } }));
+      await t.summary("Stage 2 of 5");
+      await t.page.evaluate(([short, transform]) => {
+        document.querySelector(".tab").style.transform = transform;
+        if (!short) return;
+        [...document.querySelectorAll(".fields label")].slice(4).forEach((l) => l.remove());
+        document.querySelector(".tab").style.padding = 0; // So that the form only scrolls because of the panel.
+      }, [short, transform]);
+      const panel = t.panel.locator(".ach-bpf");
+      await t.open("Manager review");
+      if (!short) await t.page.evaluate(() => (document.querySelector(".scroll").scrollTop = 200));
+      await new Promise((r) => setTimeout(r, 1300));
+      const size = () => panel.evaluate((e) => [e.offsetHeight, e.scrollHeight > e.clientHeight]);
+      const [height, inner] = await size();
+      assert.ok(inner && height < 600, `${name}: fits, and scrolls inside (${height})`);
+      const seen = await panel.evaluate(async (e) => { const all = new Set(); for (let i = 0; i < 60; i++) { all.add(e.offsetHeight); await new Promise(requestAnimationFrame); } return all.size; });
+      assert.equal(seen, 1, `${name}: does not flicker`);
+      // The wheel reaches the last field and the buttons.
+      const b = await panel.boundingBox();
+      await t.page.mouse.move(b.x + 40, b.y + 200);
+      await t.page.mouse.wheel(0, 5000);
+      const next = t.button("Next stage →");
+      await until(async () => { const n = await next.boundingBox(); return n.y >= b.y && n.y + n.height <= 600; }, `${name}: Next can be reached`);
+      if (shots) await t.page.screenshot({ path: `${shots}/tall-${short ? "short" : "long"}-${transform ? "following" : "held"}.png` });
+      await t.fill("Closing Notes", name);
+      await until(async () => (await t.value("closingnotes")) === name, `${name}: last field works`);
+      await next.click();
+      await t.alert(/Fill in: Justification/);
+      await t.fill("Justification", "x"); await next.click();
+      await t.summary("Stage 3 of 5");
+    }
+  },
+
   async "keeps clear of a header drawn over the form"() {
     for (const change of ["", "translateX(0)"]) {
       const t = await openPage("", await browser.newContext({ viewport: { width: 1280, height: 600 } }));
