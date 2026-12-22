@@ -71,6 +71,7 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 33 | No connection details at the bottom of the panel. | Off unless the form handler is given `"debug": true`. |
 | 34 | Off the primary record's form, neither the panel nor its button may show. | The panel is closed, not hidden or collapsed, which removes its button too. |
 | 35 | Panel width follows whether a stage is open. | 300px collapsed, 400px open. |
+| 36 | Widths the user drags should persist, separately for each state. | Remembered in the browser, for all records and tables. Not carried to other browsers or devices. 300px is the minimum. |
 
 ## Terminology and primary entity (owner, round 2)
 

@@ -239,6 +239,38 @@ const tests = {
     await width(299);
   },
 
+  async "widths the user sets are remembered"(host) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    const t = await openPage(host, "", context);
+    const width = (u, w) => until(async () => (await u.page.locator("#panel iframe").boundingBox()).width === w - 1, `width ${w}`);
+    const drag = (w) => t.page.evaluate((w) => (document.getElementById("panel").style.width = `${w}px`), w);
+    const saved = () => t.page.evaluate(() => JSON.parse(localStorage.getItem("ach_bpfpanel_widths")));
+    const settle = () => new Promise((r) => setTimeout(r, 1000));
+    await t.summary("Stage 2 of 5"); await settle();
+    assert.equal(await saved(), null, "sizing it ourselves saves nothing");
+
+    // Collapsing the pane, passing through smaller widths, is not a resize.
+    for (const w of [250, 100, 1, 150, 260, 300]) { await drag(w); await new Promise((r) => setTimeout(r, w === 1 ? 1000 : 60)); }
+    await settle();
+    assert.equal(await saved(), null, "collapsing the pane saves nothing");
+    // Neither is a change caused by the browser window.
+    await t.page.setViewportSize({ width: 1000, height: 860 }); await drag(280); await settle();
+    assert.equal(await saved(), null, "resizing the window saves nothing");
+    await drag(300); await t.page.setViewportSize({ width: 1280, height: 860 }); await settle();
+
+    await drag(340); await settle();
+    await t.open("Manager review"); await width(t, 400); await settle();
+    await drag(450); await new Promise((r) => setTimeout(r, 100)); await drag(520); await new Promise((r) => setTimeout(r, 100));
+    await t.open("Manager review"); // Straight after dragging, before it has settled.
+    await width(t, 340);
+    await t.open("Manager review"); await width(t, 520);
+    assert.deepEqual(await saved(), { open: 520, collapsed: 340 });
+    const u = await openPage(host, "record=2", context);
+    await u.summary("Stage 1 of 4"); await width(u, 340);
+    await u.open("Intake"); await width(u, 520); await settle();
+    assert.deepEqual(await saved(), { open: 520, collapsed: 340 }, "no drift");
+  },
+
   async "finish and reopen"(host) {
     const t = await openPage(host);
     await t.summary("Stage 2 of 5");

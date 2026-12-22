@@ -44,6 +44,8 @@ export class PanelClient {
 
   setStageOpen = (stageOpen: boolean): void => this.link.send({ type: "layout", stageOpen });
 
+  reportWidth = (width: number): void => this.link.send({ type: "width", width });
+
   dispose(): void {
     clearInterval(this.timer);
     this.link.close();

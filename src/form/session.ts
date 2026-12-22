@@ -17,6 +17,7 @@ import {
 import type { BPFConfig, ReadField, StageConfig } from "../core/types";
 import { getAttribute, inputType, isLocked, label, options, pickLookup, readFieldValue, readWireValue, writeWireValue } from "./fields";
 import { inactiveStateFor } from "./status";
+import type { PanelWidth } from "./width";
 
 const FORM_CREATE = 1;
 const FORM_READ_ONLY = 3;
@@ -57,12 +58,13 @@ export class FormSession {
     private readonly configProblems: string[],
     columns: string[],
     private readonly debug: boolean,
-    onLayout: (stageOpen: boolean) => void,
+    private readonly width: PanelWidth,
   ) {
     this.link = openFormLink(session);
     this.link.onMessage = (message) => {
       if (message.type === "hello") this.publish(true);
-      else if (message.type === "layout") onLayout(message.stageOpen);
+      else if (message.type === "layout") width.show(message.stageOpen);
+      else if (message.type === "width") width.measured(message.width);
       else void this.run(message.command);
     };
     for (const column of columns) {
@@ -80,6 +82,7 @@ export class FormSession {
 
   dispose(): void {
     this.timers.forEach(clearInterval);
+    this.width.dispose();
     this.watched.forEach((a) => a.removeOnChange(this.refresh));
     this.form.data.entity.removeOnSave(this.onSave);
     this.link.send({ type: "closed" });

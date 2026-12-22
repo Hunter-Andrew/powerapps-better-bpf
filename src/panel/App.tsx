@@ -7,9 +7,18 @@ import { styles } from "./styles";
 export function App({ client, host }: { client: PanelClient; host: string }): React.ReactElement {
   const state = React.useSyncExternalStore(client.subscribe, client.getState);
   const { snapshot, status } = state;
+  const root = React.useRef<HTMLDivElement>(null);
+  const connected = snapshot !== null;
+  React.useEffect(() => {
+    if (!connected || !root.current) return;
+    const element = root.current;
+    const observer = new ResizeObserver(() => client.reportWidth(element.offsetWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [client, connected]);
   const debug = status === "unreachable" || snapshot?.debug;
   return (
-    <div className="ach-bpf">
+    <div className="ach-bpf" ref={root}>
       <style>{styles}</style>
       <h2>BPF</h2>
       {snapshot ? (

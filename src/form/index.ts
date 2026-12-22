@@ -3,6 +3,7 @@ import type { BPFConfig } from "../core/types";
 import { claimPanel, closePanel, ownsPanel, PANEL_ID } from "../sidePane";
 import { isShowing } from "./page";
 import { FormSession } from "./session";
+import { PanelWidth } from "./width";
 
 declare global {
   interface Window {
@@ -19,9 +20,6 @@ interface LoadOptions {
 }
 
 const PANEL_WEB_RESOURCE = "ach_/betterbpf/panel.html";
-/** Microsoft asks for pages in a side pane to fit in 300 pixels. */
-const WIDTH_COLLAPSED = 300;
-const WIDTH_OPEN = 400;
 const WATCH_MS = 500;
 /** The page can lag behind a form load, so leaving must be seen several times in a row. */
 const LEFT_AFTER = 3;
@@ -49,11 +47,6 @@ function watch(sessionId: string, form: Xrm.FormContext): ReturnType<typeof setI
   }, WATCH_MS);
 }
 
-function setWidth(session: string, stageOpen: boolean): void {
-  const panel = ownsPanel(session) ? sidePanes().getPane(PANEL_ID) : undefined;
-  if (panel) panel.width = stageOpen ? WIDTH_OPEN : WIDTH_COLLAPSED;
-}
-
 /** Form OnLoad handler. Tick "Pass execution context as first parameter". */
 export async function onLoad(context: Xrm.Events.EventContext, loadOptions: LoadOptions = {}): Promise<void> {
   stop();
@@ -67,18 +60,20 @@ export async function onLoad(context: Xrm.Events.EventContext, loadOptions: Load
   const sessionId = crypto.randomUUID();
   claimPanel(sessionId);
   const usable = config && problems.length === 0;
+  const width = new PanelWidth((pixels) => {
+    const pane = ownsPanel(sessionId) ? sidePanes().getPane(PANEL_ID) : undefined;
+    if (pane) pane.width = pixels;
+  });
   active = {
-    session: new FormSession(sessionId, form, config, problems, usable ? allColumns(config) : [], loadOptions.debug === true, (stageOpen) =>
-      setWidth(sessionId, stageOpen),
-    ),
+    session: new FormSession(sessionId, form, config, problems, usable ? allColumns(config) : [], loadOptions.debug === true, width),
     watcher: watch(sessionId, form),
   };
 
   const existing = sidePanes().getPane(PANEL_ID);
-  const panel = existing ?? (await sidePanes().createPane({ paneId: PANEL_ID, title: "BPF", canClose: false, width: WIDTH_COLLAPSED }));
+  const panel = existing ?? (await sidePanes().createPane({ paneId: PANEL_ID, title: "BPF", canClose: false, width: PanelWidth.initial() }));
   // The user may have moved on while the panel was being created.
   if (!ownsPanel(sessionId)) return;
-  setWidth(sessionId, false);
+  width.show(false);
   await panel.navigate(
     loadOptions.customPage
       ? // Param("recordId") is the one free value a custom page can receive that is checked to be a GUID.

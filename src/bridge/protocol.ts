@@ -60,4 +60,6 @@ export type Command =
 export type FormMessage = { type: "snapshot"; snapshot: Snapshot } | { type: "ping" } | { type: "closed" };
 export type PanelMessage = { type: "hello" } | { type: "command"; command: Command }
   /** Whether a stage is open, so the side pane can be sized to fit. */
-  | { type: "layout"; stageOpen: boolean };
+  | { type: "layout"; stageOpen: boolean }
+  /** How wide the panel's content is, sent when it changes. */
+  | { type: "width"; width: number };

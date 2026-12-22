@@ -79,7 +79,7 @@ Open current stage:
     [ <- Back ]  [        Next stage ->     ]
 ```
 
-Accent `#0f5c9c`, required/error `#b10e1c`, Segoe UI, panel 300px wide with all stages collapsed and 400px with one open. Use Fluent UI if it fits. Keyboard accessible.
+Accent `#0f5c9c`, required/error `#b10e1c`, Segoe UI, panel 300px wide with all stages collapsed and 400px with one open, until the user drags either to a width of their own. Use Fluent UI if it fits. Keyboard accessible.
 
 Where the mockup differs, this spec wins:
 - It has no Finish button.

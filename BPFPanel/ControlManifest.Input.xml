@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="ach" constructor="BPFPanel" version="0.2.1" display-name-key="BPF Panel" description-key="Shows and moves a record through its BPF stages" control-type="standard">
+  <control namespace="ach" constructor="BPFPanel" version="0.2.2" display-name-key="BPF Panel" description-key="Shows and moves a record through its BPF stages" control-type="standard">
     <external-service-usage enabled="false"></external-service-usage>
     <property name="sessionId" display-name-key="Session ID" description-key="Set to Param(&quot;recordId&quot;) on the custom page" of-type="SingleLine.Text" usage="input" required="true" />
     <resources>
