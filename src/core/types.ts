@@ -1,5 +1,5 @@
-/** The configuration format, as written in `<name>.process.json`. */
-export interface ProcessConfig {
+/** The configuration format, as written in `<name>.bpf.json`. */
+export interface BPFConfig {
   primaryEntityLogicalName: string;
   columns: {
     activeStage: string;
@@ -16,7 +16,7 @@ export interface StageConfig {
   key: string;
   name: string;
   fields?: FieldConfig[];
-  /** A stage key, null for the end of the process, or rules checked in order. */
+  /** A stage key, null for the end of the BPF, or rules checked in order. */
   next: string | null | NextRule[];
 }
 

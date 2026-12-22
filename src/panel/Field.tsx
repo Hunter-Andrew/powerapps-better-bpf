@@ -20,7 +20,7 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
   const common = {
     id,
     disabled: locked,
-    className: bad ? "ach-pp-input bad" : "ach-pp-input",
+    className: bad ? "ach-bpf-input bad" : "ach-bpf-input",
     "aria-required": field.required || undefined,
     "aria-invalid": bad || undefined,
     "aria-describedby": field.error ? errorId : undefined,
@@ -30,13 +30,13 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
   if (field.type === "lookup") {
     const { "aria-required": _, "aria-invalid": __, ...button } = common;
     control = (
-      <span className="ach-pp-lookup">
+      <span className="ach-bpf-lookup">
         {/* A button cannot carry aria-required, so the state is part of its name. */}
         <button {...button} type="button" aria-labelledby={`${labelId} ${id}`} onClick={() => send({ kind: "pickLookup", column: field.column })}>
           {field.value === null ? "Select a record" : String(field.value)}
         </button>
         {field.value !== null && !locked && (
-          <button type="button" className="ach-pp-button square" aria-label={`Clear ${field.label}`} onClick={() => set(null)}>
+          <button type="button" className="ach-bpf-button square" aria-label={`Clear ${field.label}`} onClick={() => set(null)}>
             ✕
           </button>
         )}
@@ -63,13 +63,13 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
   } else control = <TypedInput field={field} version={version} common={common} set={set} />;
 
   return (
-    <div className="ach-pp-field">
-      <label id={labelId} htmlFor={id} className="ach-pp-label">
+    <div className="ach-bpf-field">
+      <label id={labelId} htmlFor={id} className="ach-bpf-label">
         {field.label}
         {field.required && (
           <>
             {" "}
-            <span className="ach-pp-star" aria-hidden="true">
+            <span className="ach-bpf-star" aria-hidden="true">
               *
             </span>
             {field.type === "lookup" && <span style={{ position: "absolute", clip: "rect(0 0 0 0)", width: 1, height: 1, overflow: "hidden" }}>required</span>}
@@ -78,7 +78,7 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
       </label>
       {control}
       {field.error && (
-        <div id={errorId} className="ach-pp-error">
+        <div id={errorId} className="ach-bpf-error">
           {field.error}
         </div>
       )}

@@ -1,4 +1,4 @@
-// Runs the built form script and pane together in Chromium against the fake form.
+// Runs the built form script and panel together in Chromium against the fake form.
 // Run "npm run build" first.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -24,19 +24,19 @@ async function openPage(host, query = "", context) {
   const page = await (context ?? (await browser.newContext({ viewport: { width: 1280, height: 860 } }))).newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${site.url}/dev/index.html?host=${host}&${query}`);
-  const pane = page.frameLocator("#pane iframe");
+  const panel = page.frameLocator("#panel iframe");
   const t = {
-    page, pane,
-    summary: (text) => until(async () => (await pane.locator(".ach-pp-summary").first().innerText()) === text, `summary "${text}"`),
-    names: () => pane.locator(".ach-pp-name").allInnerTexts(),
+    page, panel,
+    summary: (text) => until(async () => (await panel.locator(".ach-bpf-summary").first().innerText()) === text, `summary "${text}"`),
+    names: () => panel.locator(".ach-bpf-name").allInnerTexts(),
     path: (expected) => until(async () => JSON.stringify(await t.names()) === JSON.stringify(expected), `path ${expected}`),
-    open: (name) => pane.locator(".ach-pp-head", { hasText: name }).click(),
-    button: (name) => pane.getByRole("button", { name, exact: true }),
-    field: (label) => pane.locator(".ach-pp-field", { hasText: label }).locator("input,select,textarea").first(),
+    open: (name) => panel.locator(".ach-bpf-head", { hasText: name }).click(),
+    button: (name) => panel.getByRole("button", { name, exact: true }),
+    field: (label) => panel.locator(".ach-bpf-field", { hasText: label }).locator("input,select,textarea").first(),
     form: (column) => page.locator(`#form [name=ach_${column}]`),
     value: (column) => page.evaluate((c) => fake.form.getAttribute(`ach_${c}`).getValue(), column),
     fill: async (label, text) => { await t.field(label).fill(text); await t.field(label).blur(); },
-    alert: (pattern) => until(async () => pattern.test((await pane.getByRole("alert").allInnerTexts()).join(" ")), `alert ${pattern}`),
+    alert: (pattern) => until(async () => pattern.test((await panel.getByRole("alert").allInnerTexts()).join(" ")), `alert ${pattern}`),
   };
   return t;
 }
@@ -48,11 +48,11 @@ const tests = {
     await t.summary("Stage 2 of 5");
     await t.path(PURCHASE);
     if (shots) await t.page.screenshot({ path: `${shots}/${host}-collapsed.png` });
-    assert.equal(await t.pane.locator(".ach-pp-body").count(), 0, "starts collapsed");
+    assert.equal(await t.panel.locator(".ach-bpf-body").count(), 0, "starts collapsed");
     await t.open("Manager review");
     assert.equal(await t.field("Justification").getAttribute("aria-required"), "true");
 
-    // Form to pane, unsaved.
+    // Form to panel, unsaved.
     await t.form("amount").fill("400"); await t.form("amount").blur();
     await t.path(["Intake", "Manager review", "Procurement", "Close out"]);
     await until(async () => (await t.field("Justification").getAttribute("aria-required")) === null, "no longer required");
@@ -60,7 +60,7 @@ const tests = {
     await t.path(PURCHASE);
     // A script that sets a value without raising an event.
     await t.page.evaluate(() => fake.form.getAttribute("ach_costcenter").setValue("CC-7"));
-    await until(async () => (await t.field("Cost center").inputValue()) === "CC-7", "silent change picked up");
+    await until(async () => (await t.field("Cost Center").inputValue()) === "CC-7", "silent change picked up");
 
     // Blocked, then allowed.
     await t.button("Next stage →").click();
@@ -70,15 +70,15 @@ const tests = {
     assert.equal(await t.value("activestagekey"), "manager_review");
     assert.equal(await t.page.evaluate(() => fake.saves), 0);
 
-    // Pane to form, unsaved, running the form's own handlers.
+    // Panel to form, unsaved, running the form's own handlers.
     await t.page.evaluate(() => fake.form.getAttribute("ach_justification").addOnChange(() => (window.handlerRan = true)));
     await t.fill("Justification", "Old ones are failing");
-    await until(async () => (await t.value("justification")) === "Old ones are failing", "pane edit reaches form");
+    await until(async () => (await t.value("justification")) === "Old ones are failing", "panel edit reaches form");
     assert.equal(await t.page.evaluate(() => window.handlerRan), true);
     assert.equal(await t.page.evaluate(() => fake.saves), 0);
     await t.button("Next stage →").click();
     await t.summary("Stage 3 of 5");
-    assert.equal(await t.pane.locator(".ach-pp-body").count(), 0, "collapses after a move");
+    assert.equal(await t.panel.locator(".ach-bpf-body").count(), 0, "collapses after a move");
     const saved = await t.page.evaluate(() => fake.records["AAAAAAAA-0000-4000-8000-000000000001"]);
     assert.deepEqual([saved.ach_activestagekey, saved.ach_activestage, saved.ach_traversedpath, saved.ach_justification],
       ["director_approval", "Director approval", "intake,manager_review", "Old ones are failing"]);
@@ -107,36 +107,36 @@ const tests = {
     const t = await openPage(host);
     await t.summary("Stage 2 of 5");
     await t.open("Manager review");
-    await t.fill("Needed by", "2027-03-04");
+    await t.fill("Needed By", "2027-03-04");
     await until(() => t.page.evaluate(() => fake.form.getAttribute("ach_neededby").getValue()?.getDate() === 4), "date");
-    await t.pane.getByRole("button", { name: /Requester/ }).click();
+    await t.panel.getByRole("button", { name: /Requester/ }).click();
     await until(async () => (await t.value("requester"))?.[0].name === "Sample person", "lookup");
     await t.button("Clear Requester").click();
     await until(async () => (await t.value("requester")) === null, "lookup cleared");
     await t.open("Procurement");
-    assert.equal(await t.pane.locator(".ach-pp-body").count(), 1, "one open at a time");
-    await t.fill("Meeting on", "2027-03-04T14:30");
+    assert.equal(await t.panel.locator(".ach-bpf-body").count(), 1, "one open at a time");
+    await t.fill("Meeting On", "2027-03-04T14:30");
     await until(() => t.page.evaluate(() => fake.form.getAttribute("ach_meetingon").getValue()?.getHours() === 14), "date and time");
     await t.open("Intake");
-    await t.field("Request type").selectOption({ label: "Contract" });
+    await t.field("Request Type").selectOption({ label: "Contract" });
     await until(async () => (await t.value("requesttype")) === 2, "choice");
     await t.fill("Amount", "-5");
-    await until(async () => /Enter 0 or more/.test(await t.pane.locator(".ach-pp-body").innerText()), "limit shown");
+    await until(async () => /Enter 0 or more/.test(await t.panel.locator(".ach-bpf-body").innerText()), "limit shown");
     assert.equal(await t.value("amount"), 18000);
     await t.fill("Amount", "12.345");
     await until(async () => (await t.value("amount")) === 12.35, "precision");
-    await t.field("Request type").selectOption({ label: "System access" });
+    await t.field("Request Type").selectOption({ label: "System access" });
     await t.path(["Intake", "Manager review", "Security check", "Close out"]);
     await t.open("Security check");
-    await t.field("Security approved").selectOption({ label: "No" });
+    await t.field("Security Approved").selectOption({ label: "No" });
     await until(async () => (await t.value("securityapproved")) === false, "yes/no");
     await t.open("Manager review");
     await t.page.evaluate(() => fake.locked.add("ach_costcenter"));
-    await until(() => t.field("Cost center").isDisabled(), "locked on the form means locked here");
+    await until(() => t.field("Cost Center").isDisabled(), "locked on the form means locked here");
     await t.page.evaluate(() => fake.form.getAttribute("ach_costcenter").setValue(null));
-    await until(async () => (await t.field("Cost center").inputValue()) === "", "cleared");
+    await until(async () => (await t.field("Cost Center").inputValue()) === "", "cleared");
     await t.button("Next stage →").click();
-    await t.alert(/Cost center\. You cannot edit Cost center/);
+    await t.alert(/Cost Center\. You cannot edit Cost Center/);
   },
 
   async "new record"(host) {
@@ -145,7 +145,7 @@ const tests = {
     assert.equal(await t.page.evaluate(() => ["activestage", "activestagekey", "traversedpath"].some((c) => fake.form.getAttribute(`ach_${c}`).getIsDirty())), false, "opening writes nothing");
     await t.open("Intake");
     await t.button("Next stage →").click();
-    await t.alert(/Request type, Amount, Description/);
+    await t.alert(/Request Type, Amount, Description/);
     await t.page.getByRole("button", { name: "Save", exact: true }).click();
     await until(async () => (await t.value("activestagekey")) === "intake", "first save writes the first stage");
     assert.equal(await t.value("activestage"), "Intake");
@@ -154,7 +154,7 @@ const tests = {
     const u = await openPage(host, "record=new");
     await u.summary("Stage 1 of 4");
     await u.open("Intake");
-    await u.field("Request type").selectOption({ label: "Purchase" });
+    await u.field("Request Type").selectOption({ label: "Purchase" });
     await u.fill("Amount", "5"); await u.fill("Description", "Pens");
     await u.button("Next stage →").click();
     await u.summary("Stage 2 of 4");
@@ -167,9 +167,15 @@ const tests = {
     await t.open("Manager review");
     await t.fill("Justification", "x");
     await until(async () => (await t.value("justification")) === "x", "edit");
-    await t.page.evaluate(() => (fake.failNextSave = true));
+    await t.page.evaluate(() => { fake.failNextSave = true; fake.saveDelay = 1500; });
     await t.button("Next stage →").click();
+    // Long enough for the panel to refresh mid-save: it must not show the new stage before it is saved.
+    await until(() => t.button("Next stage →").isDisabled(), "busy while saving");
+    await until(async () => (await t.value("activestagekey")) === "director_approval", "new stage set on the form");
+    await new Promise((r) => setTimeout(r, 800));
+    assert.equal(await t.panel.locator(".ach-bpf-summary").first().innerText(), "Stage 2 of 5");
     await t.alert(/Nothing was changed.*Simulated save failure/);
+    assert.equal(await t.panel.locator(".ach-bpf-body").count(), 1, "the stage stays open");
     assert.deepEqual([await t.value("activestagekey"), await t.value("traversedpath"), await t.value("justification")], ["manager_review", "intake", "x"]);
     await t.button("Next stage →").click();
     await t.summary("Stage 3 of 5");
@@ -190,8 +196,8 @@ const tests = {
     await a.path(["Intake", "Manager review", "Security check", "Close out"]);
     await a.summary("Stage 1 of 4");
     await a.page.evaluate(() => fake.leave());
-    await until(async () => (await a.page.locator("#pane iframe").count()) === 0, "pane closes on leaving");
-    assert.equal(await b.page.locator("#pane iframe").count(), 1, "the other tab keeps its pane");
+    await until(async () => (await a.page.locator("#panel iframe").count()) === 0, "panel closes on leaving");
+    assert.equal(await b.page.locator("#panel iframe").count(), 1, "the other tab keeps its panel");
   },
 
   async "finish and reopen"(host) {
@@ -245,7 +251,7 @@ const tests = {
     await set("traversedpath", "close_out,typo,,manager_review,close_out");
     await t.path(["Close out", "typo", "Manager review", "Close out", "Manager review", "Director approval", "Procurement", "Close out"]);
     await set("activestagekey", "wrong");
-    await t.alert(/"wrong", is not in the process\. Contact an administrator/);
+    await t.alert(/"wrong", is not in the BPF\. Contact an administrator/);
     await t.open("wrong");
     assert.equal(await t.button("Next stage →").count(), 0);
     await t.button("← Back").click();
@@ -268,7 +274,7 @@ const tests = {
     await x.page.evaluate(() => { fake.readOnly = true; });
     await x.summary("Stage 2 of 5 (read-only)");
     await x.open("Manager review");
-    assert.ok(await x.field("Cost center").isDisabled());
+    assert.ok(await x.field("Cost Center").isDisabled());
     assert.equal(await x.button("Next stage →").count(), 0);
   },
 };

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Loads the same validator the form script uses, so the build and the pane can never disagree. */
+/** Loads the same validator the form script uses, so the build and the panel can never disagree. */
 export async function loadCore() {
   const result = await build({
     entryPoints: [resolve(root, "src/core/config.ts")],

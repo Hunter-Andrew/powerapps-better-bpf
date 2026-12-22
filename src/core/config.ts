@@ -1,5 +1,5 @@
 import { columnsIn } from "./conditions";
-import { OPERATORS, type ProcessConfig, type StageConfig } from "./types";
+import { OPERATORS, type BPFConfig, type StageConfig } from "./types";
 
 type Json = Record<string, unknown>;
 
@@ -162,12 +162,12 @@ export function validateConfig(input: unknown): string[] {
   return errors;
 }
 
-export function findStage(config: ProcessConfig, key: string): StageConfig | undefined {
+export function findStage(config: BPFConfig, key: string): StageConfig | undefined {
   return config.stages.find((s) => s.key === key);
 }
 
 /** Every column the config refers to. */
-export function allColumns(config: ProcessConfig): string[] {
+export function allColumns(config: BPFConfig): string[] {
   const names = new Set<string>(Object.values(config.columns));
   for (const stage of config.stages) {
     for (const field of stage.fields ?? [])

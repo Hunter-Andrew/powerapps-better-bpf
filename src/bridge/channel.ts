@@ -1,6 +1,6 @@
-import type { FormMessage, PaneMessage } from "./protocol";
+import type { FormMessage, PanelMessage } from "./protocol";
 
-/** One end of the link between a form and its pane. */
+/** One end of the link between a form and its panel. */
 export interface Link<Out, In> {
   send(message: Out): void;
   close(): void;
@@ -8,21 +8,21 @@ export interface Link<Out, In> {
   onMessage: (message: In) => void;
 }
 
-export type FormLink = Link<FormMessage, PaneMessage>;
-export type PaneLink = Link<PaneMessage, FormMessage>;
+export type FormLink = Link<FormMessage, PanelMessage>;
+export type PanelLink = Link<PanelMessage, FormMessage>;
 
 interface Envelope {
-  from: "form" | "pane";
+  from: "form" | "panel";
   body: unknown;
 }
 
 /**
- * Links form and pane over a BroadcastChannel named after the session, a new random
+ * Links form and panel over a BroadcastChannel named after the session, a new random
  * GUID for every form load. Two browser tabs never share one, so nothing crosses over.
  * Both ends must be on the same web origin.
  */
-function open<Out, In>(session: string, self: "form" | "pane"): Link<Out, In> {
-  const channel = new BroadcastChannel(`ach-process-pane:${session.replace(/[{}]/g, "").toLowerCase()}`);
+function open<Out, In>(session: string, self: "form" | "panel"): Link<Out, In> {
+  const channel = new BroadcastChannel(`ach-bpf-panel:${session.replace(/[{}]/g, "").toLowerCase()}`);
   const link: Link<Out, In> = {
     onMessage: () => undefined,
     send: (body) => channel.postMessage({ from: self, body } satisfies Envelope),
@@ -35,4 +35,4 @@ function open<Out, In>(session: string, self: "form" | "pane"): Link<Out, In> {
 }
 
 export const openFormLink = (session: string): FormLink => open(session, "form");
-export const openPaneLink = (session: string): PaneLink => open(session, "pane");
+export const openPanelLink = (session: string): PanelLink => open(session, "panel");

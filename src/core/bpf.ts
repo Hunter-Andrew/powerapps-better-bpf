@@ -1,6 +1,6 @@
 import { ConditionError, evaluate, isEmpty } from "./conditions";
 import { findStage } from "./config";
-import type { FieldConfig, ProcessConfig, ReadField, StageConfig } from "./types";
+import type { FieldConfig, BPFConfig, ReadField, StageConfig } from "./types";
 
 /** Where a record is, as stored on it. */
 export interface Position {
@@ -23,7 +23,7 @@ export function parsePath(text: string | null): string[] {
     .filter((k) => k !== "");
 }
 
-export function currentKey(config: ProcessConfig, position: Position): string {
+export function currentKey(config: BPFConfig, position: Position): string {
   return position.activeStageKey?.trim() || config.startStage;
 }
 
@@ -35,7 +35,7 @@ export function nextStageKey(stage: StageConfig, readField: ReadField): string |
 }
 
 /** Stages after the current one. If a rule cannot be evaluated the path stops there, with the reason. */
-export function pathAhead(config: ProcessConfig, from: StageConfig, readField: ReadField): { stages: StageConfig[]; error?: string } {
+export function pathAhead(config: BPFConfig, from: StageConfig, readField: ReadField): { stages: StageConfig[]; error?: string } {
   const stages: StageConfig[] = [];
   let stage = from;
   try {
@@ -43,7 +43,7 @@ export function pathAhead(config: ProcessConfig, from: StageConfig, readField: R
       const key = nextStageKey(stage, readField);
       if (key === null) return { stages };
       const next = findStage(config, key);
-      // Validation rules both of these out; checked so a bad config cannot hang the pane.
+      // Validation rules both of these out; checked so a bad config cannot hang the panel.
       if (!next || stages.length > config.stages.length) return { stages, error: `Stage "${stage.key}" has a broken "next".` };
       stages.push(next);
       stage = next;
@@ -55,19 +55,19 @@ export function pathAhead(config: ProcessConfig, from: StageConfig, readField: R
 }
 
 /** Position in the traversed path that Back leads to: the latest entry that is a known stage. */
-export function backIndex(config: ProcessConfig, position: Position): number {
+export function backIndex(config: BPFConfig, position: Position): number {
   const path = parsePath(position.traversedPath);
   for (let i = path.length - 1; i >= 0; i--) if (findStage(config, path[i])) return i;
   return -1;
 }
 
 /** Works out where a move leads. Throws an Error with a message for the user if it is not possible. */
-export function planMove(config: ProcessConfig, position: Position, move: Move, readField: ReadField): Destination {
+export function planMove(config: BPFConfig, position: Position, move: Move, readField: ReadField): Destination {
   const path = parsePath(position.traversedPath);
   if (move.kind === "next") {
     const key = currentKey(config, position);
     const stage = findStage(config, key);
-    if (!stage) throw new Error(`The current stage "${key}" is not in the process.`);
+    if (!stage) throw new Error(`The current stage "${key}" is not in the BPF.`);
     const next = nextStageKey(stage, readField);
     const target = next === null ? undefined : findStage(config, next);
     if (!target) throw new Error("There is no next stage.");
@@ -105,7 +105,7 @@ function fieldState(field: FieldConfig, readField: ReadField): FieldState | null
     const value = readField(column);
     if (!value) return { column, required: false, missing: false, error: `Column "${column}" is not on the form.` };
     if (value.kind === "unsupported")
-      return { column, required: false, missing: false, error: `Column "${column}" is of type "${value.type}", which the pane does not support.` };
+      return { column, required: false, missing: false, error: `Column "${column}" is of type "${value.type}", which the panel does not support.` };
     const required = evaluate(field.requiredWhen ?? false, readField);
     return { column, required, missing: required && isEmpty(value) };
   } catch (e) {

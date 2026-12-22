@@ -7,5 +7,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["ProcessPane/**/*", "src/pane/**/*", "src/bridge/**/*", "src/core/**/*"]
+  "include": ["BPFPanel/**/*", "src/panel/**/*", "src/bridge/**/*", "src/core/**/*"]
 }

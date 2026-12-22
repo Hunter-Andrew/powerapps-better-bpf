@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const html = await readFile(new URL("../build/solutions/ProcessPaneTest/WebResources/ach_/processpane/setup.html", import.meta.url), "utf8");
-const config = await readFile(new URL("../config/test.process.json", import.meta.url), "utf8");
+const html = await readFile(new URL("../build/solutions/BetterBPFTest/WebResources/ach_/betterbpf/setup.html", import.meta.url), "utf8");
+const config = await readFile(new URL("../config/test.bpf.json", import.meta.url), "utf8");
 const FORM = `<form><tabs><tab name="general"><columns><column width="100%"><sections><section name="s"><rows><row><cell id="{1}"><control id="ach_name" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ach_name" /></cell></row></rows></section></sections></column></columns></tab></tabs></form>`;
 
 const state = { table: false, columns: new Set(), form: FORM, posts: [], fail: null };
@@ -37,7 +37,7 @@ await page.route("https://org.example/**", async (route) => {
 });
 
 const run = async (expected) => {
-  await page.goto("https://org.example/WebResources/ach_/processpane/setup.html");
+  await page.goto("https://org.example/WebResources/ach_/betterbpf/setup.html");
   await page.getByRole("button").click();
   await page.locator("li", { hasText: expected }).waitFor({ timeout: 5000 });
 };
@@ -47,14 +47,14 @@ await run("Stopped. POST RelationshipDefinitions: 403 Simulated: no permission")
 state.fail = null;
 await run("The test table is ready");
 
-const used = new Set(config.match(/ach_[a-z]+/g).filter((n) => n !== "ach_processtest"));
+const used = new Set(config.match(/ach_[a-z]+/g).filter((n) => n !== "ach_bpftest"));
 const onForm = [...state.form.matchAll(/datafieldname="([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual([...used].filter((n) => !onForm.includes(n)), [], "every configured column is on the form");
 assert.equal(new Set(onForm).size, onForm.length);
 assert.ok(!state.form.includes("classid=\"{undefined}\""));
 assert.equal((state.form.match(/<Library /g) ?? []).length, 2);
-assert.match(state.form, /<Handler functionName="ach\.ProcessPane\.onLoad" libraryName="ach_\/processpane\/form\.js"[^>]*passExecutionContext="true"/);
-assert.ok(state.posts.filter((p) => /Definitions/.test(p.path)).every((p) => p.headers["mscrm.solutionuniquename"] === "ProcessPaneTest"));
+assert.match(state.form, /<Handler functionName="ach\.BetterBPF\.onLoad" libraryName="ach_\/betterbpf\/form\.js"[^>]*passExecutionContext="true"/);
+assert.ok(state.posts.filter((p) => /Definitions/.test(p.path)).every((p) => p.headers["mscrm.solutionuniquename"] === "BetterBPFTest"));
 assert.equal(state.posts.filter((p) => p.path.endsWith("/EntityDefinitions")).length, 1, "a second run does not create the table again");
 
 const before = state.form;

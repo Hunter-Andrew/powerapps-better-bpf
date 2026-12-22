@@ -1,25 +1,25 @@
 import { allColumns, validateConfig } from "../core/config";
-import type { ProcessConfig } from "../core/types";
+import type { BPFConfig } from "../core/types";
 import { FormSession } from "./session";
 
 declare global {
   interface Window {
-    ProcessPaneConfigs?: Record<string, ProcessConfig>;
+    BetterBPFConfigs?: Record<string, BPFConfig>;
   }
 }
 
 /** Set as a parameter on the form's OnLoad handler. Both are optional. */
 interface LoadOptions {
-  /** Name of a custom page hosting the PCF. Without it the pane is the HTML web resource. */
+  /** Name of a custom page hosting the PCF. Without it the panel is the HTML web resource. */
   customPage?: string;
-  /** Shows connection details at the bottom of the pane. */
+  /** Shows connection details at the bottom of the panel. */
   debug?: boolean;
 }
 
-const PANE_ID = "ach_processpane";
-const PANE_WEB_RESOURCE = "ach_/processpane/pane.html";
-/** Shared by all frames in this browser tab: the session that currently owns the pane. */
-const OWNER_KEY = "ach_processpane_owner";
+const PANEL_ID = "ach_bpfpanel";
+const PANEL_WEB_RESOURCE = "ach_/betterbpf/panel.html";
+/** Shared by all frames in this browser tab: the session that currently owns the panel. */
+const OWNER_KEY = "ach_bpfpanel_owner";
 const WATCH_MS = 500;
 /** Page context can lag behind a form load, so leaving must be seen several times in a row. */
 const LEFT_AFTER = 3;
@@ -47,14 +47,14 @@ function isShowing(form: Xrm.FormContext): boolean {
   );
 }
 
-/** Closes the pane once the user has left the record, unless another form has taken it over. */
+/** Closes the panel once the user has left the record, unless another form has taken it over. */
 function watch(sessionId: string, form: Xrm.FormContext): ReturnType<typeof setInterval> {
   let misses = 0;
   return setInterval(() => {
     misses = isShowing(form) ? 0 : misses + 1;
     if (misses < LEFT_AFTER) return;
     stop();
-    if (sessionStorage.getItem(OWNER_KEY) === sessionId) sidePanes().getPane(PANE_ID)?.close();
+    if (sessionStorage.getItem(OWNER_KEY) === sessionId) sidePanes().getPane(PANEL_ID)?.close();
   }, WATCH_MS);
 }
 
@@ -63,8 +63,8 @@ export async function onLoad(context: Xrm.Events.EventContext, loadOptions: Load
   stop();
   const form = context.getFormContext();
   const entity = form.data.entity.getEntityName();
-  const config = window.ProcessPaneConfigs?.[entity] ?? null;
-  const problems = config ? validateConfig(config) : [`No process is configured for "${entity}". Add its config library to this form.`];
+  const config = window.BetterBPFConfigs?.[entity] ?? null;
+  const problems = config ? validateConfig(config) : [`No BPF is configured for "${entity}". Add its config library to this form.`];
   if (config && config.primaryEntityLogicalName !== entity)
     problems.push(`The config registered for "${entity}" is for "${config.primaryEntityLogicalName}".`);
 
@@ -76,14 +76,14 @@ export async function onLoad(context: Xrm.Events.EventContext, loadOptions: Load
     watcher: watch(sessionId, form),
   };
 
-  const existing = sidePanes().getPane(PANE_ID);
-  const pane = existing ?? (await sidePanes().createPane({ paneId: PANE_ID, title: "Process", canClose: false, width: 360 }));
-  // The user may have moved on while the pane was being created.
+  const existing = sidePanes().getPane(PANEL_ID);
+  const panel = existing ?? (await sidePanes().createPane({ paneId: PANEL_ID, title: "BPF", canClose: false, width: 360 }));
+  // The user may have moved on while the panel was being created.
   if (sessionStorage.getItem(OWNER_KEY) !== sessionId) return;
-  await pane.navigate(
+  await panel.navigate(
     loadOptions.customPage
       ? // Param("recordId") is the one free value a custom page can receive that is checked to be a GUID.
         { pageType: "custom", name: loadOptions.customPage, recordId: sessionId }
-      : { pageType: "webresource", webresourceName: PANE_WEB_RESOURCE, data: sessionId },
+      : { pageType: "webresource", webresourceName: PANEL_WEB_RESOURCE, data: sessionId },
   );
 }

@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { findStage } from "../src/core/config";
-import { backIndex, pathAhead, planMove, stageFields } from "../src/core/process";
-import type { FieldValue, ProcessConfig, ReadField, StageConfig } from "../src/core/types";
+import { backIndex, pathAhead, planMove, stageFields } from "../src/core/bpf";
+import type { FieldValue, BPFConfig, ReadField, StageConfig } from "../src/core/types";
 
-const config: ProcessConfig = JSON.parse(readFileSync("config/test.process.json", "utf8"));
+const config: BPFConfig = JSON.parse(readFileSync("config/test.bpf.json", "utf8"));
 const stage = (key: string) => findStage(config, key) as StageConfig;
 const values = (type: number | null, amount: number | null, extra: Record<string, FieldValue> = {}): ReadField => {
   const all: Record<string, FieldValue> = {

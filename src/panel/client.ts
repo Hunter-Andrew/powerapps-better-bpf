@@ -1,7 +1,7 @@
-import { openPaneLink, type PaneLink } from "../bridge/channel";
+import { openPanelLink, type PanelLink } from "../bridge/channel";
 import type { Command, Snapshot } from "../bridge/protocol";
 
-export interface PaneState {
+export interface PanelState {
   status: "connecting" | "connected" | "unreachable" | "closed";
   snapshot: Snapshot | null;
   /** Goes up with every snapshot, so inputs know when the form has answered. */
@@ -11,17 +11,17 @@ export interface PaneState {
 const RETRY_MS = 1000;
 const SILENT_MS = 6000;
 
-/** The pane's end of the link. Never shows a record whose form has stopped answering. */
-export class PaneClient {
-  private state: PaneState = { status: "connecting", snapshot: null, version: 0 };
+/** The panel's end of the link. Never shows a record whose form has stopped answering. */
+export class PanelClient {
+  private state: PanelState = { status: "connecting", snapshot: null, version: 0 };
   private readonly listeners = new Set<() => void>();
-  private readonly link: PaneLink;
+  private readonly link: PanelLink;
   private readonly timer: ReturnType<typeof setInterval>;
   /** Time spent visible without hearing from the form. Hidden tabs are throttled, so they do not count. */
   private silentFor = 0;
 
   constructor(readonly session: string) {
-    this.link = openPaneLink(session);
+    this.link = openPanelLink(session);
     this.link.onMessage = (message) => {
       this.silentFor = 0;
       if (message.type === "snapshot")
@@ -33,7 +33,7 @@ export class PaneClient {
     this.hello();
   }
 
-  getState = (): PaneState => this.state;
+  getState = (): PanelState => this.state;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -59,7 +59,7 @@ export class PaneClient {
       this.update({ ...this.state, status: "unreachable", snapshot: null });
   }
 
-  private update(state: PaneState): void {
+  private update(state: PanelState): void {
     this.state = state;
     this.listeners.forEach((l) => l());
   }

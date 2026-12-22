@@ -1,28 +1,28 @@
 import * as React from "react";
 import type { Command, Snapshot, StageView } from "../bridge/protocol";
-import type { PaneClient } from "./client";
+import type { PanelClient } from "./client";
 import { Field } from "./Field";
 import { styles } from "./styles";
 
-export function App({ client, host }: { client: PaneClient; host: string }): React.ReactElement {
+export function App({ client, host }: { client: PanelClient; host: string }): React.ReactElement {
   const state = React.useSyncExternalStore(client.subscribe, client.getState);
   const { snapshot, status } = state;
   const debug = status === "unreachable" || snapshot?.debug;
   return (
-    <div className="ach-pp">
+    <div className="ach-bpf">
       <style>{styles}</style>
-      <h2>Process</h2>
+      <h2>BPF</h2>
       {snapshot ? (
-        <Process snapshot={snapshot} version={state.version} send={client.send} />
+        <Stages snapshot={snapshot} version={state.version} send={client.send} />
       ) : (
-        <p className="ach-pp-summary" role="status">
+        <p className="ach-bpf-summary" role="status">
           {status === "connecting" && "Loading…"}
           {status === "closed" && "No record is open."}
-          {status === "unreachable" && "The pane cannot reach the form. Refresh the page. If this keeps happening, send the details below to your administrator."}
+          {status === "unreachable" && "The panel cannot reach the form. Refresh the page. If this keeps happening, send the details below to your administrator."}
         </p>
       )}
       {debug && (
-        <div className="ach-pp-debug">
+        <div className="ach-bpf-debug">
           host: {host}
           <br />
           origin: {location.origin}
@@ -38,7 +38,7 @@ export function App({ client, host }: { client: PaneClient; host: string }): Rea
   );
 }
 
-function Process({ snapshot, version, send }: { snapshot: Snapshot; version: number; send(c: Command): void }): React.ReactElement {
+function Stages({ snapshot, version, send }: { snapshot: Snapshot; version: number; send(c: Command): void }): React.ReactElement {
   const { stages, position, total, completed } = snapshot;
   const [open, setOpen] = React.useState<{ index: number; key: string } | null>(null);
 
@@ -53,20 +53,20 @@ function Process({ snapshot, version, send }: { snapshot: Snapshot; version: num
   return (
     <>
       {total > 0 && (
-        <div className="ach-pp-summary" role="status">
+        <div className="ach-bpf-summary" role="status">
           {completed ? "Complete" : `Stage ${position} of ${total}`}
           {snapshot.readOnly && " (read-only)"}
         </div>
       )}
       {snapshot.problems.length > 0 && (
-        <div className="ach-pp-problems" role="alert">
+        <div className="ach-bpf-problems" role="alert">
           {snapshot.problems.map((p) => (
             <p key={p}>{p}</p>
           ))}
         </div>
       )}
       {snapshot.message && open?.index !== position - 1 && (
-        <div className="ach-pp-problems" role="alert">
+        <div className="ach-bpf-problems" role="alert">
           <p>{snapshot.message}</p>
         </div>
       )}
@@ -106,45 +106,45 @@ function Stage({ stage, snapshot, version, open, toggle, send }: StageProps): Re
   const note = !stage.known ? "Unknown stage" : current ? (snapshot.completed ? "Completed" : "Current") : "";
   const state = stage.complete ? "Completed" : stage.state === "past" ? "Incomplete" : "";
   return (
-    <li className={`ach-pp-stage ${stage.state}`} aria-current={current ? "step" : undefined}>
-      <button type="button" className="ach-pp-head" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={toggle}>
+    <li className={`ach-bpf-stage ${stage.state}`} aria-current={current ? "step" : undefined}>
+      <button type="button" className="ach-bpf-head" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={toggle}>
         <span
-          className={stage.complete ? "ach-pp-mark done" : "ach-pp-mark"}
+          className={stage.complete ? "ach-bpf-mark done" : "ach-bpf-mark"}
           role="img"
           aria-label={state ? `${stage.index + 1}, ${state}` : String(stage.index + 1)}
         >
           {stage.complete ? "✓" : stage.index + 1}
         </span>
-        <span className="ach-pp-name">{stage.name}</span>
-        {note && <span className="ach-pp-note">{note}</span>}
+        <span className="ach-bpf-name">{stage.name}</span>
+        {note && <span className="ach-bpf-note">{note}</span>}
       </button>
       {open && (
-        <div className="ach-pp-body" id={bodyId}>
+        <div className="ach-bpf-body" id={bodyId}>
           {stage.fields.map((f) => (
             <Field key={f.column} field={f} highlight={current && snapshot.showMissing} disabled={busy} version={version} send={send} />
           ))}
           {stage.fields.length === 0 && (
-            <span className="ach-pp-note">{stage.known ? "No fields in this stage." : "This stage is not in the process."}</span>
+            <span className="ach-bpf-note">{stage.known ? "No fields in this stage." : "This stage is not in the BPF."}</span>
           )}
           {current && snapshot.message && (
-            <div className="ach-pp-error" role="alert">
+            <div className="ach-bpf-error" role="alert">
               {snapshot.message}
             </div>
           )}
           {current && (actions.back || actions.next || actions.finish) && (
-            <div className="ach-pp-actions">
+            <div className="ach-bpf-actions">
               {actions.back && (
-                <button type="button" className="ach-pp-button" disabled={busy} onClick={() => send({ kind: "move", move: { kind: "back" } })}>
+                <button type="button" className="ach-bpf-button" disabled={busy} onClick={() => send({ kind: "move", move: { kind: "back" } })}>
                   ← Back
                 </button>
               )}
               {actions.next && (
-                <button type="button" className="ach-pp-button primary" disabled={busy} onClick={() => send({ kind: "move", move: { kind: "next" } })}>
+                <button type="button" className="ach-bpf-button primary" disabled={busy} onClick={() => send({ kind: "move", move: { kind: "next" } })}>
                   Next stage →
                 </button>
               )}
               {actions.finish && (
-                <button type="button" className="ach-pp-button primary" disabled={busy} onClick={() => send({ kind: "finish" })}>
+                <button type="button" className="ach-bpf-button primary" disabled={busy} onClick={() => send({ kind: "finish" })}>
                   Finish
                 </button>
               )}
@@ -153,7 +153,7 @@ function Stage({ stage, snapshot, version, open, toggle, send }: StageProps): Re
           {stage.canSetActive && (
             <button
               type="button"
-              className="ach-pp-button"
+              className="ach-bpf-button"
               disabled={busy}
               onClick={() => send({ kind: "move", move: { kind: "setActive", index: stage.index } })}
             >

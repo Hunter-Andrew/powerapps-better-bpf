@@ -1,5 +1,5 @@
 {
-  "primaryEntityLogicalName": "ach_processtest",
+  "primaryEntityLogicalName": "ach_bpftest",
   "columns": {
     "activeStage": "ach_activestage",
     "activeStageKey": "ach_activestagekey",

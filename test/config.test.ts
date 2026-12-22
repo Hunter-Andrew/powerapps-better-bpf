@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { validateConfig } from "../src/core/config";
 
-const load = () => JSON.parse(readFileSync("config/test.process.json", "utf8"));
+const load = () => JSON.parse(readFileSync("config/test.bpf.json", "utf8"));
 const broken = (change: (config: any) => void) => {
   const config = load();
   change(config);

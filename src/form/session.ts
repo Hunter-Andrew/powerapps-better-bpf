@@ -13,8 +13,8 @@ import {
   type FieldState,
   type Move,
   type Position,
-} from "../core/process";
-import type { ProcessConfig, ReadField, StageConfig } from "../core/types";
+} from "../core/bpf";
+import type { BPFConfig, ReadField, StageConfig } from "../core/types";
 import { getAttribute, inputType, isLocked, label, options, pickLookup, readFieldValue, readWireValue, writeWireValue } from "./fields";
 import { inactiveStateFor } from "./status";
 
@@ -30,7 +30,7 @@ function messageOf(error: unknown): string {
   return typeof message === "string" && message ? message : String(error);
 }
 
-/** Runs the process for one load of one form, and serves its pane. */
+/** Runs the BPF for one load of one form, and serves its panel. */
 export class FormSession {
   private readonly link: FormLink;
   private readonly timers: ReturnType<typeof setInterval>[] = [];
@@ -41,6 +41,7 @@ export class FormSession {
   private readonly read: ReadField = (column) => readFieldValue(this.form, column);
 
   private lastSent = "";
+  private lastSnapshot: Snapshot | null = null;
   private message: string | null = null;
   private attempted = false;
   private busy = false;
@@ -52,7 +53,7 @@ export class FormSession {
   constructor(
     session: string,
     private readonly form: Xrm.FormContext,
-    private readonly config: ProcessConfig | null,
+    private readonly config: BPFConfig | null,
     private readonly configProblems: string[],
     columns: string[],
     private readonly debug: boolean,
@@ -83,14 +84,16 @@ export class FormSession {
     this.link.close();
   }
 
-  // --- What the pane shows ---
+  // --- What the panel shows ---
 
   private publish(always = false): void {
     if (!this.busy && this.restoreSubmitModes && this.form.ui.getFormType() !== FORM_CREATE) {
       this.restoreSubmitModes();
       this.restoreSubmitModes = null;
     }
-    const snapshot = this.snapshot();
+    // During a move the form already holds the new stage, but it is not saved yet and may be put back.
+    const snapshot = this.busy && this.lastSnapshot ? { ...this.lastSnapshot, busy: true, message: null } : this.snapshot();
+    this.lastSnapshot = snapshot;
     const text = JSON.stringify(snapshot);
     if (!always && text === this.lastSent) return;
     this.lastSent = text;
@@ -98,13 +101,13 @@ export class FormSession {
   }
 
   private position(): Position {
-    const { columns } = this.config as ProcessConfig;
+    const { columns } = this.config as BPFConfig;
     const text = (column: string) => (getAttribute(this.form, column)?.getValue() ?? null) as string | null;
     return { activeStageKey: text(columns.activeStageKey), traversedPath: text(columns.traversedPath) };
   }
 
   private missingColumns(): string[] {
-    return Object.values((this.config as ProcessConfig).columns).filter((c) => !getAttribute(this.form, c));
+    return Object.values((this.config as BPFConfig).columns).filter((c) => !getAttribute(this.form, c));
   }
 
   private isReadOnly(): boolean {
@@ -113,7 +116,7 @@ export class FormSession {
   }
 
   private isCompleted(): boolean {
-    return Boolean(getAttribute(this.form, (this.config as ProcessConfig).columns.completedOn)?.getValue());
+    return Boolean(getAttribute(this.form, (this.config as BPFConfig).columns.completedOn)?.getValue());
   }
 
   private snapshot(): Snapshot {
@@ -146,7 +149,7 @@ export class FormSession {
     const current = findStage(config, key);
     const ahead = current ? pathAhead(config, current, this.read) : { stages: [] };
     if (!current)
-      base.problems.push(`This record's current stage, "${key}", is not in the process. Contact an administrator to correct it.`);
+      base.problems.push(`This record's current stage, "${key}", is not in the BPF. Contact an administrator to correct it.`);
     if ("error" in ahead && ahead.error) base.problems.push(ahead.error);
 
     const completed = this.isCompleted();
@@ -167,7 +170,7 @@ export class FormSession {
         known: Boolean(stage),
         complete: reached && Boolean(stage) && fields.every((f) => !f.missing && !f.error),
         fields: fields.map((f) => this.fieldView(f, base.readOnly)),
-        // On the last stage of a finished process this reopens it.
+        // On the last stage of a finished BPF this reopens it.
         canSetActive: canAct && Boolean(stage) && reached,
       };
     });
@@ -229,7 +232,7 @@ export class FormSession {
     return locked.length ? `${text} You cannot edit ${locked.map(name).join(", ")}, so someone with access must do it.` : text;
   }
 
-  // --- What the pane asks for ---
+  // --- What the panel asks for ---
 
   private async run(command: Command): Promise<void> {
     if (this.busy) return;
@@ -276,11 +279,11 @@ export class FormSession {
 
   /** The required-field check for Next and Finish. Returns the current stage if it may be left. */
   private leaveCurrentStage(): StageConfig | null {
-    const config = this.config as ProcessConfig;
-    if (this.isCompleted()) throw new Error("This process is already complete.");
+    const config = this.config as BPFConfig;
+    if (this.isCompleted()) throw new Error("This BPF is already complete.");
     const key = currentKey(config, this.position());
     const stage = findStage(config, key);
-    if (!stage) throw new Error(`The current stage, "${key}", is not in the process.`);
+    if (!stage) throw new Error(`The current stage, "${key}", is not in the BPF.`);
     if (this.blockers(stage)) {
       this.attempted = true;
       return null;
@@ -289,12 +292,12 @@ export class FormSession {
   }
 
   private async move(move: Move): Promise<void> {
-    const config = this.config as ProcessConfig;
+    const config = this.config as BPFConfig;
     const { columns } = config;
     const position = this.position();
 
     if (move.kind === "next" && !this.leaveCurrentStage()) return;
-    if (move.kind === "back" && this.isCompleted()) throw new Error("This process is already complete.");
+    if (move.kind === "back" && this.isCompleted()) throw new Error("This BPF is already complete.");
 
     const reopening = move.kind === "setActive" && this.isCompleted() && move.index === parsePath(position.traversedPath).length;
     const changes: [string, unknown][] = [[columns.completedOn, null]];
@@ -307,7 +310,7 @@ export class FormSession {
   }
 
   private async finish(): Promise<void> {
-    const config = this.config as ProcessConfig;
+    const config = this.config as BPFConfig;
     const { columns } = config;
     const stage = this.leaveCurrentStage();
     if (!stage) return;
@@ -338,7 +341,7 @@ export class FormSession {
     try {
       await this.form.data.refresh(false);
     } catch {
-      this.message = "The process is finished. Refresh the page to see it.";
+      this.message = "The BPF is finished. Refresh the page to see it.";
     }
   }
 
@@ -366,7 +369,7 @@ export class FormSession {
     }
   }
 
-  /** Writes process columns, making sure they are sent even if the form has them locked. Returns an undo for that. */
+  /** Writes BPF columns, making sure they are sent even if the form has them locked. Returns an undo for that. */
   private write(changes: [string, unknown][]): () => void {
     const undo = changes.map(([column, value]) => {
       const attribute = getAttribute(this.form, column);
@@ -391,7 +394,7 @@ export class FormSession {
   }
 
   private async checkStatusReason(): Promise<void> {
-    const config = this.config as ProcessConfig;
+    const config = this.config as BPFConfig;
     try {
       await inactiveStateFor(config.primaryEntityLogicalName, config.finish?.statusReason as number);
     } catch (e) {

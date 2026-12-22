@@ -6,34 +6,34 @@
   const P = "ach_";
   const COLUMNS = {
     [P + "name"]: ["string", "Name", { max: 100 }],
-    [P + "requesttype"]: ["optionset", "Request type", { options: CHOICES }],
+    [P + "requesttype"]: ["optionset", "Request Type", { options: CHOICES }],
     [P + "amount"]: ["decimal", "Amount", { min: 0, max: 1e9, precision: 2 }],
     [P + "description"]: ["string", "Description", { max: 100 }],
     [P + "justification"]: ["memo", "Justification", { max: 2000 }],
-    [P + "costcenter"]: ["string", "Cost center", { max: 20 }],
+    [P + "costcenter"]: ["string", "Cost Center", { max: 20 }],
     [P + "requester"]: ["lookup", "Requester", { entityTypes: ["systemuser"] }],
-    [P + "neededby"]: ["datetime", "Needed by", { format: "date" }],
+    [P + "neededby"]: ["datetime", "Needed By", { format: "date" }],
     [P + "budget"]: ["money", "Budget", { min: 0, max: 1e9, precision: 2 }],
-    [P + "overbudgetreason"]: ["string", "Over budget reason", { max: 200 }],
+    [P + "overbudgetreason"]: ["string", "Over Budget Reason", { max: 200 }],
     [P + "counterparty"]: ["string", "Counterparty", { max: 100 }],
-    [P + "termmonths"]: ["integer", "Term (months)", { min: 0, max: 120 }],
-    [P + "securityapproved"]: ["boolean", "Security approved", { options: [{ value: 0, text: "No" }, { value: 1, text: "Yes" }] }],
-    [P + "meetingon"]: ["datetime", "Meeting on", { format: "datetime" }],
-    [P + "closingnotes"]: ["memo", "Closing notes", { max: 2000 }],
+    [P + "termmonths"]: ["integer", "Term (Months)", { min: 0, max: 120 }],
+    [P + "securityapproved"]: ["boolean", "Security Approved", { options: [{ value: 0, text: "No" }, { value: 1, text: "Yes" }] }],
+    [P + "meetingon"]: ["datetime", "Meeting On", { format: "datetime" }],
+    [P + "closingnotes"]: ["memo", "Closing Notes", { max: 2000 }],
     [P + "activestage"]: ["string", "Active Stage", { max: 200, hidden: true }],
-    [P + "activestagekey"]: ["string", "Active stage key", { max: 200, hidden: true }],
-    [P + "traversedpath"]: ["memo", "Traversed path", { max: 100000, hidden: true }],
-    [P + "completedon"]: ["datetime", "Completed on", { format: "datetime", hidden: true }],
+    [P + "activestagekey"]: ["string", "Active Stage Key", { max: 200, hidden: true }],
+    [P + "traversedpath"]: ["memo", "Traversed Path", { max: 100000, hidden: true }],
+    [P + "completedon"]: ["datetime", "Completed On", { format: "datetime", hidden: true }],
   };
   const omit = (params.get("omit") ?? "").split(",");
-  const ENTITY = "ach_processtest";
+  const ENTITY = "ach_bpftest";
   const SAMPLE = { [P + "name"]: "Sample request", [P + "requesttype"]: 1, [P + "amount"]: 18000, [P + "description"]: "Replacement laptops", [P + "costcenter"]: "CC-100" };
   const records = {
     "AAAAAAAA-0000-4000-8000-000000000001": { ...SAMPLE, [P + "activestagekey"]: "manager_review", [P + "activestage"]: "Manager review", [P + "traversedpath"]: "intake" },
     "AAAAAAAA-0000-4000-8000-000000000002": { ...SAMPLE, [P + "name"]: "Second request", [P + "requesttype"]: 3 },
   };
 
-  const fake = { records, failNextSave: false, inactive: new Set(), page: null, saves: 0, lastUpdate: null, form: null, readOnly: false, locked: new Set() };
+  const fake = { records, failNextSave: false, saveDelay: 50, inactive: new Set(), page: null, saves: 0, lastUpdate: null, form: null, readOnly: false, locked: new Set() };
   window.fake = fake;
   const forms = document.getElementById("form");
 
@@ -110,7 +110,7 @@
         isValid: () => true,
         async save() {
           saveHandlers.forEach((h) => h());
-          await new Promise((r) => setTimeout(r, 50));
+          await new Promise((r) => setTimeout(r, fake.saveDelay));
           fake.saves++;
           if (fake.failNextSave) {
             fake.failNextSave = false;
@@ -135,30 +135,30 @@
     fake.form = form;
     fake.page = { pageType: "entityrecord", entityName: ENTITY, ...(id && { entityId: id }) };
     const options = { debug: params.has("debug"), ...(params.get("host") === "pcf" && { customPage: "fake_page" }) };
-    return ach.ProcessPane.onLoad({ getFormContext: () => form }, options);
+    return ach.BetterBPF.onLoad({ getFormContext: () => form }, options);
   }
 
   fake.open = openForm;
   fake.leave = () => { fake.page = { pageType: "entitylist", entityName: ENTITY }; forms.replaceChildren(); };
 
-  const paneHost = document.getElementById("pane");
-  let pane = null;
+  const paneHost = document.getElementById("panel");
+  let panel = null;
   window.Xrm = {
     App: { sidePanes: {
-      getPane: () => pane ?? undefined,
+      getPane: () => panel ?? undefined,
       async createPane(options) {
         fake.paneOptions = options;
         const frame = document.createElement("iframe");
         frame.title = options.title;
         paneHost.replaceChildren(frame);
-        pane = {
+        panel = {
           async navigate(page) {
             fake.navigated = page;
-            frame.src = page.pageType === "custom" ? `/dev/pcf.html?recordId=${page.recordId}` : `/build/pane.html?data=${page.data}`;
+            frame.src = page.pageType === "custom" ? `/dev/pcf.html?recordId=${page.recordId}` : `/build/panel.html?data=${page.data}`;
           },
-          close() { paneHost.replaceChildren(); pane = null; },
+          close() { paneHost.replaceChildren(); panel = null; },
         };
-        return pane;
+        return panel;
       },
     } },
     Utility: {
@@ -175,7 +175,7 @@
   };
 
   window.addEventListener("load", () => {
-    if (params.has("finish")) ProcessPaneConfigs[ENTITY].finish = { deactivate: true, statusReason: Number(params.get("finish")) };
+    if (params.has("finish")) BetterBPFConfigs[ENTITY].finish = { deactivate: true, statusReason: Number(params.get("finish")) };
     const start = params.get("record");
     if (start === "none") return;
     openForm(start === "new" ? null : start === "2" ? "AAAAAAAA-0000-4000-8000-000000000002" : "AAAAAAAA-0000-4000-8000-000000000001");

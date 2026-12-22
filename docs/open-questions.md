@@ -57,12 +57,12 @@ review questions are Claude's suggestions, not the owner's.
 
 ## Round 5: naming
 
-Raised by the owner during the spike. Apply after the spike, so the build being tested does not change under it.
+Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the old names, "process" and "process pane".
 
 | # | Question | Suggested default | Answer |
 |---|---|---|---|
 | 31 | How are columns named? | | Proper case for display names and schema names. |
-| 32 | What replaces "Process" and "Process Pane"? | "Better BPF" for the product and "BPF Panel" for the pane, to tell it apart from the out-of-the-box BPF. | "BPF" and "BPF Panel" preferred. Whether to add a distinguishing word is open. |
+| 32 | What replaces "Process" and "Process Pane"? | "Better BPF" for the product and "BPF Panel" for the pane, to tell it apart from the out-of-the-box BPF. | "Better BPF" for the solution, web resources and form handler. "BPF" and "BPF Panel" everywhere else. |
 
 ## Terminology and primary entity (owner, round 2)
 

@@ -1,5 +1,5 @@
 // Packs the solution zips into dist/ with "pac solution pack". Needs the Power Platform CLI (pac).
-// ProcessPane: the component. ProcessPaneTest: the test table's config and setup page.
+// BetterBPF: the component. BetterBPFTest: the test table's config and setup page.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -9,14 +9,14 @@ import { root } from "./load-core.mjs";
 
 const VERSION = `${JSON.parse(await readFile(join(root, "package.json"), "utf8")).version}.0`;
 const PUBLISHER = { name: "AndrewHunter", prefix: "ach", optionPrefix: 30257 };
-const CONTROL = "ach_ach.ProcessPane";
+const CONTROL = "ach_ach.BPFPanel";
 const TYPE = { html: 1, js: 3 };
 
 const XSI = 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"';
 const text = (s) => `<LocalizedName description="${s}" languagecode="1033" />`;
 /** Stable across builds, so an import updates a web resource instead of clashing with it. */
 const idFor = (name) => {
-  const h = createHash("sha256").update(`process-pane:${name}`).digest("hex");
+  const h = createHash("sha256").update(`better-bpf:${name}`).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 };
 
@@ -89,7 +89,7 @@ async function pack({ name, title, webResources, control }) {
   }
   if (control) {
     const folderFor = join(folder, "Controls", CONTROL);
-    await cp(join(root, "out/controls/ProcessPane"), folderFor, { recursive: true });
+    await cp(join(root, "out/controls/BPFPanel"), folderFor, { recursive: true });
     await writeFile(
       join(folderFor, "ControlManifest.xml.data.xml"),
       `<?xml version="1.0" encoding="utf-8"?>
@@ -126,19 +126,19 @@ const setupScript = await readFile(join(root, "spike/setup.js"), "utf8");
 const setupPage = (await readFile(join(root, "spike/setup.html"), "utf8")).replace("/*SCRIPT*/", () => setupScript);
 
 await pack({
-  name: "ProcessPane",
-  title: "Process Pane",
+  name: "BetterBPF",
+  title: "Better BPF",
   control: true,
   webResources: [
-    { name: "ach_/processpane/form.js", title: "Process Pane: form script", content: await built("form.js") },
-    { name: "ach_/processpane/pane.html", title: "Process Pane: web page version of the pane", content: await built("pane.html") },
+    { name: "ach_/betterbpf/form.js", title: "Better BPF: form script", content: await built("form.js") },
+    { name: "ach_/betterbpf/panel.html", title: "Better BPF: web page version of the panel", content: await built("panel.html") },
   ],
 });
 await pack({
-  name: "ProcessPaneTest",
-  title: "Process Pane test",
+  name: "BetterBPFTest",
+  title: "Better BPF Test",
   webResources: [
-    { name: "ach_/processpane/test.config.js", title: "Process Pane: test config", content: await buildConfig(join(root, "config/test.process.json")) },
-    { name: "ach_/processpane/setup.html", title: "Process Pane: test table setup", content: setupPage },
+    { name: "ach_/betterbpf/test.config.js", title: "Better BPF: test config", content: await buildConfig(join(root, "config/test.bpf.json")) },
+    { name: "ach_/betterbpf/setup.html", title: "Better BPF: test table setup", content: setupPage },
   ],
 });

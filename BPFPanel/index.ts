@@ -1,14 +1,14 @@
 import * as React from "react";
 import { createRoot, Root } from "react-dom/client";
-import { App } from "../src/pane/App";
-import { PaneClient } from "../src/pane/client";
+import { App } from "../src/panel/App";
+import { PanelClient } from "../src/panel/client";
 import { IInputs, IOutputs } from "./generated/ManifestTypes";
 
-/** Hosts the pane inside a custom page. All behaviour lives in src/pane. */
-export class ProcessPane implements ComponentFramework.StandardControl<IInputs, IOutputs> {
+/** Hosts the panel inside a custom page. All behaviour lives in src/panel. */
+export class BPFPanel implements ComponentFramework.StandardControl<IInputs, IOutputs> {
   private container!: HTMLDivElement;
   private root!: Root;
-  private client: PaneClient | null = null;
+  private client: PanelClient | null = null;
 
   public init(context: ComponentFramework.Context<IInputs>, _changed: () => void, _state: ComponentFramework.Dictionary, container: HTMLDivElement): void {
     this.container = container;
@@ -24,7 +24,7 @@ export class ProcessPane implements ComponentFramework.StandardControl<IInputs, 
     const session = context.parameters.sessionId.raw?.trim() ?? "";
     if (session !== (this.client?.session ?? "")) {
       this.client?.dispose();
-      this.client = session ? new PaneClient(session) : null;
+      this.client = session ? new PanelClient(session) : null;
     }
     this.root.render(
       this.client

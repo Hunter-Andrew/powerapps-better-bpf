@@ -1,4 +1,4 @@
-import type { Move } from "../core/process";
+import type { Move } from "../core/bpf";
 
 export type FieldInputType = "text" | "memo" | "number" | "choice" | "boolean" | "date" | "datetime" | "lookup";
 
@@ -33,9 +33,9 @@ export interface StageView {
   canSetActive: boolean;
 }
 
-/** Everything the pane draws. The pane holds no process logic of its own. */
+/** Everything the panel draws. The panel holds no BPF logic of its own. */
 export interface Snapshot {
-  /** Problems that stop the process from working, or need an administrator. */
+  /** Problems that stop the BPF from working, or need an administrator. */
   problems: string[];
   /** Result of the last action, for example why Next was blocked. */
   message: string | null;
@@ -58,4 +58,4 @@ export type Command =
   | { kind: "finish" };
 
 export type FormMessage = { type: "snapshot"; snapshot: Snapshot } | { type: "ping" } | { type: "closed" };
-export type PaneMessage = { type: "hello" } | { type: "command"; command: Command };
+export type PanelMessage = { type: "hello" } | { type: "command"; command: Command };

@@ -1,11 +1,11 @@
-# powerapps-better-bpf
+# Better BPF
 
 A configurable replacement for business process flows (BPF) in Power Apps
-model-driven apps: a side pane showing the stages a record has been through, where it is
+model-driven apps: a side panel showing the stages a record has been through, where it is
 now, and the path ahead, which updates as its values change.
 
 - **Generic.** Tables, columns, stages, fields and conditions come from a config
-  file, one per primary entity (the table the process runs on). Each project keeps its own config in its own repo and does
+  file, one per primary entity (the table the BPF runs on). Each project keeps its own config in its own repo and does
   not fork this one.
 - **Config ships in the solution.** A JSON file is built into a script web resource
   and added to the form. Changing it needs a deployment, not a code change here.
@@ -14,7 +14,7 @@ now, and the path ahead, which updates as its values change.
   must add its own server logic.
 
 **Status: first build, not yet tested in Power Apps.** The rules engine, form script and
-pane work together against a fake form. The next step is the spike in a real
+panel work together against a fake form. The next step is the spike in a real
 environment: [docs/spike-test.md](docs/spike-test.md).
 
 | Document | Contents |
@@ -32,11 +32,11 @@ Where the mockup and the spec disagree, the spec wins.
 | Folder | Contents |
 |---|---|
 | `src/core` | Rules, config validation, path and stage moves. No Power Apps code |
-| `src/form` | Form script: runs the process, reads and writes the form, opens the pane |
-| `src/pane` | The pane UI (React). Draws what the form script sends; holds no process logic |
+| `src/form` | Form script: runs the BPF, reads and writes the form, opens the panel |
+| `src/panel` | The panel UI (React). Draws what the form script sends; holds no BPF logic |
 | `src/bridge` | Messages between the two |
-| `ProcessPane` | The PCF, a thin host around `src/pane` |
-| `config` | The test table's process |
+| `BPFPanel` | The PCF, a thin host around `src/panel` |
+| `config` | The test table's BPF |
 | `spike` | Page that creates the test table. Throwaway |
 | `dev` | Fake form and browser tests |
 
@@ -45,9 +45,9 @@ npm ci
 npm run dev                # fake form at http://127.0.0.1:8123/dev/index.html (?host=pcf for the PCF)
 npm test                   # rules, config and stage moves
 npm run build:all          # solution zips in dist/ (needs the Power Platform CLI, pac)
-npm run test:browser       # form script and pane together in Chromium (needs Playwright; run build:all first)
+npm run test:browser       # form script and panel together in Chromium (needs Playwright; run build:all first)
 npm run test:setup         # the test table setup page
-npm run build:config -- path/to/name.process.json   # config web resource for a form
+npm run build:config -- path/to/name.bpf.json   # config web resource for a form
 ```
 
 Not built yet: JSON Schema for the config, checking column names against an environment,

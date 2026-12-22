@@ -60,7 +60,7 @@ export function readFieldValue(form: Xrm.FormContext, column: string): FieldValu
   }
 }
 
-/** The value as the pane's input shows it. */
+/** The value as the panel's input shows it. */
 export function readWireValue(attribute: Attribute): WireValue {
   const value = attribute.getValue() ?? null;
   if (value === null) return null;
@@ -84,7 +84,7 @@ export function options(attribute: Attribute): { value: number; text: string }[]
   const type = inputType(attribute);
   if (type !== "choice" && type !== "boolean") return undefined;
   const list: { value: number; text: string }[] = attribute.getOptions?.() ?? [];
-  // The form adds an empty entry to choices. The pane draws its own.
+  // The form adds an empty entry to choices. The panel draws its own.
   return list.filter((o) => o.text && Number(o.value) >= 0).map((o) => ({ value: Number(o.value), text: o.text }));
 }
 
@@ -96,7 +96,7 @@ export function isLocked(form: Xrm.FormContext, attribute: Attribute): boolean {
   return controls.length > 0 && controls.every((c) => c.getDisabled?.() === true);
 }
 
-/** Converts a value from the pane and checks the column's limits. Throws an Error with a message for the user. */
+/** Converts a value from the panel and checks the column's limits. Throws an Error with a message for the user. */
 function fromWire(attribute: Attribute, value: WireValue): unknown {
   if (value === null || value === "") return null;
   const type = inputType(attribute);
@@ -142,7 +142,7 @@ export function writeWireValue(form: Xrm.FormContext, column: string, value: Wir
   attribute.fireOnChange();
 }
 
-/** Opens the standard record picker, because the pane has no supported lookup control of its own. */
+/** Opens the standard record picker, because the panel has no supported lookup control of its own. */
 export async function pickLookup(form: Xrm.FormContext, column: string): Promise<void> {
   const attribute = getAttribute(form, column);
   if (!attribute || inputType(attribute) !== "lookup") throw new Error(`Column "${column}" is not a lookup on this form.`);

@@ -1,10 +1,10 @@
 // Creates the throwaway test table through the Dataverse Web API, as the signed-in user.
 (() => {
   const API = "/api/data/v9.2/";
-  const ENTITY = "ach_processtest";
-  const SOLUTION = "ProcessPaneTest";
-  const LIBRARIES = ["ach_/processpane/test.config.js", "ach_/processpane/form.js"];
-  const HANDLER = { fn: "ach.ProcessPane.onLoad", library: "ach_/processpane/form.js", parameters: '{"debug": true}' };
+  const ENTITY = "ach_bpftest";
+  const SOLUTION = "BetterBPFTest";
+  const LIBRARIES = ["ach_/betterbpf/test.config.js", "ach_/betterbpf/form.js"];
+  const HANDLER = { fn: "ach.BetterBPF.onLoad", library: "ach_/betterbpf/form.js", parameters: '{"debug": true}' };
   const T = "Microsoft.Dynamics.CRM.";
   let language = 1033;
 
@@ -59,7 +59,7 @@
   };
 
   const columns = () => [
-    attribute("Picklist", "ach_RequestType", "Request type", {
+    attribute("Picklist", "ach_RequestType", "Request Type", {
       OptionSet: {
         "@odata.type": `${T}OptionSetMetadata`,
         IsGlobal: false,
@@ -70,13 +70,13 @@
     attribute("Decimal", "ach_Amount", "Amount", { MinValue: 0, MaxValue: 1000000000, Precision: 2 }),
     string("ach_Description", "Description", 100),
     memo("ach_Justification", "Justification"),
-    string("ach_CostCenter", "Cost center", 20),
-    attribute("DateTime", "ach_NeededBy", "Needed by", { Format: "DateOnly", DateTimeBehavior: { Value: "DateOnly" } }),
+    string("ach_CostCenter", "Cost Center", 20),
+    attribute("DateTime", "ach_NeededBy", "Needed By", { Format: "DateOnly", DateTimeBehavior: { Value: "DateOnly" } }),
     attribute("Money", "ach_Budget", "Budget", { MinValue: 0, MaxValue: 1000000000, PrecisionSource: 2 }),
-    string("ach_OverBudgetReason", "Over budget reason", 200),
+    string("ach_OverBudgetReason", "Over Budget Reason", 200),
     string("ach_Counterparty", "Counterparty", 100),
-    attribute("Integer", "ach_TermMonths", "Term (months)", { Format: "None", MinValue: 0, MaxValue: 120 }),
-    attribute("Boolean", "ach_SecurityApproved", "Security approved", {
+    attribute("Integer", "ach_TermMonths", "Term (Months)", { Format: "None", MinValue: 0, MaxValue: 120 }),
+    attribute("Boolean", "ach_SecurityApproved", "Security Approved", {
       DefaultValue: false,
       OptionSet: {
         "@odata.type": `${T}BooleanOptionSetMetadata`,
@@ -84,18 +84,18 @@
         FalseOption: { Value: 0, Label: label("No") },
       },
     }),
-    attribute("DateTime", "ach_MeetingOn", "Meeting on", { Format: "DateAndTime", DateTimeBehavior: { Value: "UserLocal" } }),
-    memo("ach_ClosingNotes", "Closing notes"),
+    attribute("DateTime", "ach_MeetingOn", "Meeting On", { Format: "DateAndTime", DateTimeBehavior: { Value: "UserLocal" } }),
+    memo("ach_ClosingNotes", "Closing Notes"),
     string("ach_ActiveStage", "Active Stage", 200),
-    string("ach_ActiveStageKey", "Active stage key", 200),
-    memo("ach_TraversedPath", "Traversed path", 10000),
-    attribute("DateTime", "ach_CompletedOn", "Completed on", { Format: "DateAndTime", DateTimeBehavior: { Value: "UserLocal" } }),
+    string("ach_ActiveStageKey", "Active Stage Key", 200),
+    memo("ach_TraversedPath", "Traversed Path", 10000),
+    attribute("DateTime", "ach_CompletedOn", "Completed On", { Format: "DateAndTime", DateTimeBehavior: { Value: "UserLocal" } }),
   ];
   const HIDDEN = ["ach_activestagekey", "ach_traversedpath", "ach_completedon"];
 
   const requester = () => ({
     "@odata.type": `${T}OneToManyRelationshipMetadata`,
-    SchemaName: "ach_systemuser_processtest_requester",
+    SchemaName: "ach_systemuser_bpftest_requester",
     ReferencedEntity: "systemuser",
     ReferencedAttribute: "systemuserid",
     ReferencingEntity: ENTITY,
@@ -124,9 +124,9 @@
       .map((c) => ({ name: c.SchemaName.toLowerCase(), type: c["@odata.type"].slice(T.length, -"AttributeMetadata".length), text: c.DisplayName.LocalizedLabels[0].Label }))
       .filter((c) => !present.has(c.name));
     if (fields.length) {
-      const section = add(sections, "section", { name: "ach_process_fields", showlabel: "true", showbar: "false", id: id(), IsUserDefined: "0", layout: "varwidth", columns: "11" });
+      const section = add(sections, "section", { name: "ach_bpf_fields", showlabel: "true", showbar: "false", id: id(), IsUserDefined: "0", layout: "varwidth", columns: "11" });
       const text = (parent, value) => add(add(parent, "labels"), "label", { description: value, languagecode: language });
-      text(section, "Process test fields");
+      text(section, "BPF Test Fields");
       const rows = add(section, "rows");
       for (const field of fields) {
         const cell = add(add(rows, "row"), "cell", { id: id(), showlabel: "true", ...(HIDDEN.includes(field.name) && { visible: "false" }) });
@@ -154,10 +154,10 @@
     else {
       await call("POST", "EntityDefinitions", {
         "@odata.type": `${T}EntityMetadata`,
-        SchemaName: "ach_ProcessTest",
-        DisplayName: label("Process Test"),
-        DisplayCollectionName: label("Process Tests"),
-        Description: label("Throwaway table for testing the process pane."),
+        SchemaName: "ach_BPFTest",
+        DisplayName: label("BPF Test"),
+        DisplayCollectionName: label("BPF Tests"),
+        Description: label("Throwaway table for testing the BPF Panel."),
         OwnershipType: "UserOwned",
         IsActivity: false,
         HasActivities: false,
