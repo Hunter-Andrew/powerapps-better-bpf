@@ -9,7 +9,7 @@ Answers go in the "Answer" column or under the question. Until then, everything 
 | 1 | Which table is first? Give example stages, fields and conditions. | |
 | 2 | Which column types must the pane edit? | |
 | 3 | Dev environment URL, publisher prefix, and how `pac` will authenticate. (No credentials in the repo.) | |
-| A | Who deploys to and tests in the dev environment? A Claude Code cloud session needs its network policy to allow the Microsoft sign-in and Dataverse hosts; otherwise the owner deploys and reports results. | |
+| A | Who deploys to and tests in the dev environment? A Claude Code cloud session needs its network policy to allow the environment's Dataverse host, and `learn.microsoft.com` for checking docs (both were blocked when tested; Microsoft sign-in was reachable). Otherwise the owner deploys and reports results. | |
 
 ## Spec section 10: suggested defaults to confirm
 
