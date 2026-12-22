@@ -1,11 +1,11 @@
 # powerapps-better-bpf
 
 A configurable replacement for business process flows (BPF) in Power Apps
-model-driven apps: a side pane showing only the stages that apply to the current
-record, updating as its values change.
+model-driven apps: a side pane showing the stages a record has been through, where it is
+now, and the path ahead, which updates as its values change.
 
 - **Generic.** Tables, columns, stages, fields and conditions come from a config
-  file, one per table. Each project keeps its own config in its own repo and does
+  file, one per primary entity (the table the process runs on). Each project keeps its own config in its own repo and does
   not fork this one.
 - **Config ships in the solution.** A JSON file is built into a script web resource
   and added to the form. Changing it needs a deployment, not a code change here.

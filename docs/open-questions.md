@@ -21,7 +21,7 @@ review questions are Claude's suggestions, not the owner's.
 | 10 | Spec 5 | Who may move backwards? | Anyone with write access. No required-field check; nothing resets. | Yes |
 | 11 | Spec 6, 7 | Are past and future stages editable, and does an earlier stage with empty required fields lose its checkmark? | Yes to both. | Yes |
 | 12 | Spec 8 | How is a finished process reopened? | Active: Set as active stage clears completed on, and also appears on the last stage. Deactivated: read-only until reactivated. Reactivating does not clear completed on. | Yes |
-| 13 | Review | What if a current stage that no longer applies is the last one left? | It counts in "Stage X of Y", and shows Finish when no later stage applies. | Yes |
+| 13 | Review (superseded by 25) | What if a current stage that no longer applies is the last one left? | It counts in "Stage X of Y", and shows Finish when no later stage applies. | Yes |
 | 14 | Review | What if a configured column is not on the form? | Show an error naming it, and block Next and Finish while it affects the current stage. | Yes |
 | 15 | Review | What if a required field is read-only for this user? | The pane follows the form's locked state. Next stays blocked and says the user cannot edit the field. | Yes |
 | 16 | Review | How do conditions treat empty values? | Empty is not zero. Equals, greater, less and in are false; not equals is true. "No" on a yes/no field counts as filled in. | Yes |
@@ -34,9 +34,26 @@ review questions are Claude's suggestions, not the owner's.
 
 | # | Source | Question | Suggested default | Answer |
 |---|---|---|---|---|
-| 21 | Q4 | What decides which stages a primary record gets: a choice column on the primary entity, a lookup column on it, or being in a different entity altogether? ("Record type" in the spec was ambiguous.) | A choice column on the primary entity. | |
-| 22 | Q8 | Before the first save, does the displayed first stage follow the values entered (for example a project type column)? | Yes. It is fixed by the first save, and R16 applies from then on. Opening a new form writes nothing. | |
+| 21 | Q4 | Can branches depend on which row a lookup points to? | No. | **Changed:** yes. Fixed values are GUIDs; two lookups compare by GUID. |
+| 22 | Q8 | Does every record start at the same stage and branch from there? The pane shows it before the first save. | Yes. | Yes |
 | 23 | Q18 | How is the display name stored? | Two text columns: Active Stage (name, for people) and a stage key (hidden, used by the component). Both are written together. After a stage is renamed, a record shows the old name until its next stage move. | Yes |
+
+## Round 3: branching
+
+| # | Question | Suggested default | Answer |
+|---|---|---|---|
+| 24 | Does each stage list conditional next stages, replacing show-when on stages? | Yes. First match wins; the last rule is the "otherwise". | Yes |
+| 25 | What if values change so the current stage is off the path? | Recalculate the path. | **Changed:** store a traversed path of visited stages. Past stages come from it, never from recalculation. It is trusted even if it makes no sense, and must not cause a failure. |
+| 26 | Can condition groups be nested? | Yes. | Yes, plus `not` and has data / has no data. |
+| 27 | Are fields on the primary record's form enough for conditions? | Yes. | Yes. Fields can be compared with fixed values or other fields. |
+
+## Round 4: traversed path
+
+| # | Question | Suggested default | Answer |
+|---|---|---|---|
+| 28 | Does moving back remove the later stages from the traversed path? | Yes. | |
+| 29 | Is the "no longer applicable" label dropped? | Yes. | |
+| 30 | If the active stage key is unknown, can the user still move back to a known past stage? | Yes. Show an error and block Next and Finish. | |
 
 ## Terminology and primary entity (owner, round 2)
 
