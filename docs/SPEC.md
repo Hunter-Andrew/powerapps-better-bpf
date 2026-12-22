@@ -1,7 +1,6 @@
 # Process Pane: build handoff
 
 > Revised with the owner's answers in `open-questions.md`. The original handoff is in git history.
-> Items marked *pending* are proposals waiting for the owner.
 >
 > **Primary entity**: the table the process runs on, whose form shows the pane. **Primary record**: one row of it.
 
@@ -49,7 +48,7 @@ All stage names, fields and values in this document and the mockup are examples.
 - R14. Next is blocked while a visible required field in the current stage is empty. Name and highlight the missing fields.
 - R15. An open previous stage has **Set as active stage**, which moves the record back to it.
 - R16. **Changing values never changes the current stage.** Only Next, Back, Set as active stage, or a direct write to the stage column does.
-- R17. **Changing values never changes past stages either**; only the future part of the path is recalculated. Next follows the current stage's own rules. Back goes to the last stage in the traversed path. *Pending Q29: no "no longer applicable" label.*
+- R17. **Changing values never changes past stages either**; only the future part of the path is recalculated. Next follows the current stage's own rules. Back goes to the last stage in the traversed path. Going back removes the stage moved to, and everything after it, from the traversed path.
 - R17a. The traversed path is trusted as it is, even if it could not happen under the rules (for example after a manual or automated edit). It must never make the pane fail.
 
 ### Finish
@@ -156,7 +155,7 @@ Example source:
 - The build fails if a `goTo` names a missing stage, a rule list has no "otherwise", a stage cannot be reached, or stages form a loop.
 - Array order does not affect the path. Omitted `visibleWhen` on a field means always; omitted `requiredWhen` means never.
 - One process per primary entity.
-- Stage keys are unique, permanent and contain no commas; names can change. An unknown key in the traversed path is shown as its raw key and nothing else is affected. An unknown active stage key shows a visible error. *Pending Q30: the user can still move back to a known past stage.* Document how to migrate records before removing a stage.
+- Stage keys are unique, permanent and contain no commas; names can change. An unknown key in the traversed path is shown as its raw key and nothing else is affected. An unknown active stage key shows a visible error. It blocks Next and Finish and tells the user to contact an administrator; the user can still move back to a known past stage. Document how to migrate records before removing a stage.
 - The build fails on schema errors and duplicate keys. Offer an optional check of column names against the dev environment.
 - Invalid config at runtime shows an error naming the bad entry. Never silently skip a requirement.
 

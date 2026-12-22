@@ -1,0 +1,9 @@
+node_modules/
+out/
+build/
+dist/
+generated/
+*.log
+.DS_Store
+*.msapp
+.env*

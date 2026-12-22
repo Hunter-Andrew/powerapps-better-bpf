@@ -1,0 +1,167 @@
+import * as React from "react";
+import type { Command, Snapshot, StageView } from "../bridge/protocol";
+import type { PaneClient } from "./client";
+import { Field } from "./Field";
+import { styles } from "./styles";
+
+export function App({ client, host }: { client: PaneClient; host: string }): React.ReactElement {
+  const state = React.useSyncExternalStore(client.subscribe, client.getState);
+  const { snapshot, status } = state;
+  const debug = status === "unreachable" || snapshot?.debug;
+  return (
+    <div className="ach-pp">
+      <style>{styles}</style>
+      <h2>Process</h2>
+      {snapshot ? (
+        <Process snapshot={snapshot} version={state.version} send={client.send} />
+      ) : (
+        <p className="ach-pp-summary" role="status">
+          {status === "connecting" && "Loading…"}
+          {status === "closed" && "No record is open."}
+          {status === "unreachable" && "The pane cannot reach the form. Refresh the page. If this keeps happening, send the details below to your administrator."}
+        </p>
+      )}
+      {debug && (
+        <div className="ach-pp-debug">
+          host: {host}
+          <br />
+          origin: {location.origin}
+          <br />
+          framed: {String(window !== window.parent)}
+          <br />
+          session: {client.session}
+          <br />
+          status: {status}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Process({ snapshot, version, send }: { snapshot: Snapshot; version: number; send(c: Command): void }): React.ReactElement {
+  const { stages, position, total, completed } = snapshot;
+  const [open, setOpen] = React.useState<{ index: number; key: string } | null>(null);
+
+  // After a stage move every stage starts collapsed again.
+  const place = `${position}/${stages[position - 1]?.key}/${completed}`;
+  const [shownPlace, setShownPlace] = React.useState(place);
+  if (place !== shownPlace) {
+    setShownPlace(place);
+    setOpen(null);
+  }
+
+  return (
+    <>
+      {total > 0 && (
+        <div className="ach-pp-summary" role="status">
+          {completed ? "Complete" : `Stage ${position} of ${total}`}
+          {snapshot.readOnly && " (read-only)"}
+        </div>
+      )}
+      {snapshot.problems.length > 0 && (
+        <div className="ach-pp-problems" role="alert">
+          {snapshot.problems.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+        </div>
+      )}
+      {snapshot.message && open?.index !== position - 1 && (
+        <div className="ach-pp-problems" role="alert">
+          <p>{snapshot.message}</p>
+        </div>
+      )}
+      <ol>
+        {stages.map((stage) => {
+          const isOpen = open?.index === stage.index && open.key === stage.key;
+          return (
+            <Stage
+              key={`${stage.index}:${stage.key}`}
+              stage={stage}
+              snapshot={snapshot}
+              version={version}
+              open={isOpen}
+              toggle={() => setOpen(isOpen ? null : { index: stage.index, key: stage.key })}
+              send={send}
+            />
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
+interface StageProps {
+  stage: StageView;
+  snapshot: Snapshot;
+  version: number;
+  open: boolean;
+  toggle(): void;
+  send(command: Command): void;
+}
+
+function Stage({ stage, snapshot, version, open, toggle, send }: StageProps): React.ReactElement {
+  const bodyId = React.useId();
+  const { actions, busy } = snapshot;
+  const current = stage.state === "current";
+  const note = !stage.known ? "Unknown stage" : current ? (snapshot.completed ? "Completed" : "Current") : "";
+  const state = stage.complete ? "Completed" : stage.state === "past" ? "Incomplete" : "";
+  return (
+    <li className={`ach-pp-stage ${stage.state}`} aria-current={current ? "step" : undefined}>
+      <button type="button" className="ach-pp-head" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={toggle}>
+        <span
+          className={stage.complete ? "ach-pp-mark done" : "ach-pp-mark"}
+          role="img"
+          aria-label={state ? `${stage.index + 1}, ${state}` : String(stage.index + 1)}
+        >
+          {stage.complete ? "✓" : stage.index + 1}
+        </span>
+        <span className="ach-pp-name">{stage.name}</span>
+        {note && <span className="ach-pp-note">{note}</span>}
+      </button>
+      {open && (
+        <div className="ach-pp-body" id={bodyId}>
+          {stage.fields.map((f) => (
+            <Field key={f.column} field={f} highlight={current && snapshot.showMissing} disabled={busy} version={version} send={send} />
+          ))}
+          {stage.fields.length === 0 && (
+            <span className="ach-pp-note">{stage.known ? "No fields in this stage." : "This stage is not in the process."}</span>
+          )}
+          {current && snapshot.message && (
+            <div className="ach-pp-error" role="alert">
+              {snapshot.message}
+            </div>
+          )}
+          {current && (actions.back || actions.next || actions.finish) && (
+            <div className="ach-pp-actions">
+              {actions.back && (
+                <button type="button" className="ach-pp-button" disabled={busy} onClick={() => send({ kind: "move", move: { kind: "back" } })}>
+                  ← Back
+                </button>
+              )}
+              {actions.next && (
+                <button type="button" className="ach-pp-button primary" disabled={busy} onClick={() => send({ kind: "move", move: { kind: "next" } })}>
+                  Next stage →
+                </button>
+              )}
+              {actions.finish && (
+                <button type="button" className="ach-pp-button primary" disabled={busy} onClick={() => send({ kind: "finish" })}>
+                  Finish
+                </button>
+              )}
+            </div>
+          )}
+          {stage.canSetActive && (
+            <button
+              type="button"
+              className="ach-pp-button"
+              disabled={busy}
+              onClick={() => send({ kind: "move", move: { kind: "setActive", index: stage.index } })}
+            >
+              Set as active stage
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}

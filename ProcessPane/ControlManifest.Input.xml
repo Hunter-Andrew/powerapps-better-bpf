@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest>
+  <control namespace="ach" constructor="ProcessPane" version="0.1.0" display-name-key="Process Pane" description-key="Shows and moves a record through its process stages" control-type="standard">
+    <external-service-usage enabled="false"></external-service-usage>
+    <property name="sessionId" display-name-key="Session ID" description-key="Set to Param(&quot;recordId&quot;) on the custom page" of-type="SingleLine.Text" usage="input" required="true" />
+    <resources>
+      <code path="index.ts" order="1" />
+    </resources>
+  </control>
+</manifest>

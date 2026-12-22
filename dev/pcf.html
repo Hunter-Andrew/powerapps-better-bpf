@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fake custom page</title><style>html,body,#c{height:100%;margin:0}</style></head>
+<body>
+<div id="c"></div>
+<script>
+// Hosts the compiled PCF the way a custom page would, with sessionId = Param("recordId").
+window.ComponentFramework = { registerControl: (name, Control) => {
+  const control = new Control();
+  const context = {
+    parameters: { sessionId: { raw: new URLSearchParams(location.search).get("recordId") } },
+    mode: { allocatedHeight: innerHeight, trackContainerResize() {} },
+  };
+  control.init(context, () => {}, {}, document.getElementById("c"));
+  control.updateView(context);
+} };
+</script>
+<script src="/out/controls/ProcessPane/bundle.js"></script>
+</body>
+</html>

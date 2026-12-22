@@ -51,9 +51,9 @@ review questions are Claude's suggestions, not the owner's.
 
 | # | Question | Suggested default | Answer |
 |---|---|---|---|
-| 28 | Does moving back remove the later stages from the traversed path? | Yes. | |
-| 29 | Is the "no longer applicable" label dropped? | Yes. | |
-| 30 | If the active stage key is unknown, can the user still move back to a known past stage? | Yes. Show an error and block Next and Finish. | |
+| 28 | Does moving back remove the later stages from the traversed path? | Yes. | Yes |
+| 29 | Is the "no longer applicable" label dropped? | Yes. | Yes |
+| 30 | If the active stage key is unknown, can the user still move back to a known past stage? | Yes. Show an error and block Next and Finish. | Yes, but this is not a full fix: the message must send the user to an administrator. |
 
 ## Terminology and primary entity (owner, round 2)
 
