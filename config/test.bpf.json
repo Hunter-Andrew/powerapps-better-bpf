@@ -6,7 +6,7 @@
     "traversedPath": "ach_traversedpath",
     "completedOn": "ach_completedon"
   },
-  "finish": { "deactivate": true, "statusReason": 2 },
+  "finish": { "deactivate": true, "statusReason": 302570001 },
   "startStage": "intake",
   "stages": [
     {

@@ -161,6 +161,7 @@
     App: { sidePanes: {
       state: 1,
       getPane: () => panel ?? undefined,
+      getSelectedPane: () => panel ?? undefined,
       async createPane(options) {
         await new Promise((r) => setTimeout(r, Number(params.get("slowpane") ?? 0)));
         fake.paneOptions = options;
@@ -169,7 +170,9 @@
         paneHost.replaceChildren(frame);
         const size = (w) => (paneHost.style.width = `${w}px`);
         size(options.width);
+        Xrm.App.sidePanes.state = 1;
         panel = {
+          paneId: options.paneId,
           get width() { return parseInt(paneHost.style.width); },
           set width(w) { size(w); },
           async navigate(page) {

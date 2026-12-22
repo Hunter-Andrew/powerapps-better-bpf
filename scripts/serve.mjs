@@ -4,7 +4,15 @@ import { extname, join, normalize } from "node:path";
 import { root } from "./load-core.mjs";
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
-const STATUS = { value: [{ OptionSet: { Options: [{ Value: 1, State: 0 }, { Value: 2, State: 1 }] } }] };
+const label = (text) => ({ UserLocalizedLabel: { Label: text } });
+const options = (list) => ({ value: [{ OptionSet: { Options: list } }] });
+const STATUS = options([
+  { Value: 1, State: 0, Label: label("Active") },
+  { Value: 2, State: 1, Label: label("Inactive") },
+  { Value: 302570000, State: 0, Label: label("On Hold") },
+  { Value: 302570001, State: 1, Label: label("Completed") },
+]);
+const STATE = options([{ Value: 0, DefaultStatus: 1, Label: label("Active") }, { Value: 1, DefaultStatus: 2, Label: label("Inactive") }]);
 
 /** Serves the built files and the fake form on this machine only. */
 export function serve(port = 0) {
@@ -12,7 +20,7 @@ export function serve(port = 0) {
     const path = normalize(new URL(request.url, "http://x").pathname);
     if (path.startsWith("/api/data/")) {
       response.setHeader("Content-Type", "application/json");
-      return response.end(JSON.stringify(STATUS));
+      return response.end(JSON.stringify(path.includes("StateAttributeMetadata") ? STATE : STATUS));
     }
     if (!/^\/(dev|build|out)\//.test(path)) return response.writeHead(404).end();
     try {

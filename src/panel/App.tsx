@@ -117,6 +117,46 @@ function Stages({ snapshot, version, send, onOpenChange }: StagesProps): React.R
   );
 }
 
+interface ReactivateProps {
+  reasons: Snapshot["activeStatusReasons"];
+  initial: number | null;
+  busy: boolean;
+  send(command: Command): void;
+}
+
+/** Asks for a status reason only when there is more than one to choose from. */
+function Reactivate({ reasons, initial, busy, send }: ReactivateProps): React.ReactElement {
+  const id = React.useId();
+  const [picked, setPicked] = React.useState<number | null>(null);
+  const value = picked ?? initial ?? reasons[0]?.value ?? null;
+  return (
+    <>
+      {reasons.length > 0 && (
+        <div className="ach-bpf-field">
+          <label htmlFor={id} className="ach-bpf-label">
+            Status Reason
+          </label>
+          <select id={id} className="ach-bpf-input" disabled={busy} value={value ?? ""} onChange={(e) => setPicked(Number(e.target.value))}>
+            {reasons.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.text}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <button
+        type="button"
+        className="ach-bpf-button"
+        disabled={busy}
+        onClick={() => send({ kind: "reactivate", statusReason: reasons.length > 0 ? value : null })}
+      >
+        Reactivate
+      </button>
+    </>
+  );
+}
+
 interface StageProps {
   stage: StageView;
   snapshot: Snapshot;
@@ -178,9 +218,7 @@ function Stage({ stage, snapshot, version, open, toggle, send }: StageProps): Re
             </div>
           )}
           {current && actions.reactivate && (
-            <button type="button" className="ach-bpf-button" disabled={busy} onClick={() => send({ kind: "reactivate" })}>
-              Reactivate
-            </button>
+            <Reactivate reasons={snapshot.activeStatusReasons} initial={snapshot.defaultStatusReason} busy={busy} send={send} />
           )}
           {stage.canSetActive && (
             <button

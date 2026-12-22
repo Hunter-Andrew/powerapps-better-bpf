@@ -8,7 +8,7 @@ const html = await readFile(new URL("../build/solutions/BetterBPFTest/WebResourc
 const config = await readFile(new URL("../config/test.bpf.json", import.meta.url), "utf8");
 const FORM = `<form><tabs><tab name="general"><columns><column width="100%"><sections><section name="s"><rows><row><cell id="{1}"><control id="ach_name" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ach_name" /></cell></row></rows></section></sections></column></columns></tab></tabs></form>`;
 
-const state = { table: false, columns: new Set(), form: FORM, posts: [], fail: null };
+const state = { table: false, columns: new Set(), reasons: [1, 2], form: FORM, posts: [], fail: null };
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.route("https://org.example/**", async (route) => {
@@ -25,6 +25,8 @@ await page.route("https://org.example/**", async (route) => {
     if (request.method() === "POST") { state.table = true; state.columns.add("ach_name"); return route.fulfill({ status: 204 }); }
     return json({ value: state.table ? [{}] : [] });
   }
+  if (path.endsWith("StatusAttributeMetadata")) return json({ value: [{ OptionSet: { Options: state.reasons.map((Value) => ({ Value })) } }] });
+  if (path.endsWith("/InsertStatusValue")) { state.reasons.push(body.Value); return json({ NewOptionValue: body.Value }); }
   if (path.endsWith("/Attributes")) {
     if (request.method() === "POST") { state.columns.add(body.SchemaName.toLowerCase()); return route.fulfill({ status: 204 }); }
     return json({ value: [...state.columns].map((LogicalName) => ({ LogicalName })) });
@@ -47,6 +49,7 @@ await run("Stopped. POST RelationshipDefinitions: 403 Simulated: no permission")
 state.fail = null;
 await run("The test table is ready");
 
+assert.ok(state.reasons.includes(JSON.parse(config).finish.statusReason), "the configured status reason exists");
 const used = new Set(config.match(/ach_[a-z]+/g).filter((n) => n !== "ach_bpftest"));
 const onForm = [...state.form.matchAll(/datafieldname="([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual([...used].filter((n) => !onForm.includes(n)), [], "every configured column is on the form");

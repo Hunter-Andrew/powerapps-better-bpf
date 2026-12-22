@@ -74,6 +74,8 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 36 | Widths the user drags should persist, separately for each state. | Remembered in the browser, for all records and tables. Not carried to other browsers or devices. 300px is the minimum with a stage open. |
 | 37 | Reactivating a finished record. Replaces the deactivated part of question 12. | A **Reactivate** button on the last stage activates the record and clears completed on. If the record is activated another way, the BPF reopens at the last stage by itself; the old completed on date is removed by the next save. |
 | 38 | Smaller minimum width. | 50px with all stages collapsed, showing only the stage numbers. Power Apps documents a 300px minimum for side panes, so it may not allow less. |
+| 39 | Which status reason, when a table has several? | Finish: `finish.statusReason` in the config. Reactivate: the user picks from the active ones, starting at the table's default; no list if there is only one. Microsoft documents no way to open its own Activate dialog from a script. |
+| 40 | 50px panel. Replaces 38. | Power Apps does not allow it. Instead, a side bar the user collapses stays collapsed on later records, and its button shows the stage number. |
 
 ## Terminology and primary entity (owner, round 2)
 

@@ -182,6 +182,14 @@
       log("Added the column Requester.");
     }
 
+    const status = await call("GET", `EntityDefinitions(LogicalName='${ENTITY}')/Attributes/${T}StatusAttributeMetadata?$select=LogicalName&$expand=OptionSet($select=Options)`);
+    const reasons = new Set(status.value[0].OptionSet.Options.map((o) => o.Value));
+    for (const [Value, StateCode, text] of [[302570000, 0, "On Hold"], [302570001, 1, "Completed"]]) {
+      if (reasons.has(Value)) continue;
+      await call("POST", "InsertStatusValue", { AttributeLogicalName: "statuscode", EntityLogicalName: ENTITY, Value, StateCode, Label: label(text), SolutionUniqueName: SOLUTION });
+      log(`Added the status reason ${text} (${StateCode === 0 ? "active" : "inactive"}).`);
+    }
+
     const forms = await call("GET", `systemforms?$select=formid,name,formxml&$filter=objecttypecode eq '${ENTITY}' and type eq 2`);
     if (!forms.value.length) throw new Error("The table has no main form.");
     for (const form of forms.value) {

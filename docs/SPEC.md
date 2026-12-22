@@ -55,7 +55,7 @@ All stage names, fields and values in this document and the mockup are examples.
 
 ### Finish
 - R18. Finish applies the same required-field check as Next, then records completion and saves.
-- R18a. When Finish deactivates the record, making the record active again by any means reopens the BPF at the stage it finished on.
+- R18a. When Finish deactivates the record, making the record active again by any means reopens the BPF at the stage it finished on. The panel's Reactivate lets the user pick a status reason if the table has more than one active one.
 - R19. A per-BPF setting says whether Finish **deactivates the record**, and if so which **status reason integer** to set. It must belong to the table's inactive state; fail visibly if not. If deactivation is off, the record stays active and the panel shows it as complete.
 
 ### Configuration

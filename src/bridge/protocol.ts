@@ -48,6 +48,9 @@ export interface Snapshot {
   /** Highlight missing required fields (after a blocked Next or Finish). */
   showMissing: boolean;
   actions: { back: boolean; next: boolean; finish: boolean; reactivate: boolean };
+  /** Status reasons to choose from when reactivating. Empty when there is no choice to make. */
+  activeStatusReasons: { value: number; text: string }[];
+  defaultStatusReason: number | null;
   debug: boolean;
 }
 
@@ -56,7 +59,7 @@ export type Command =
   | { kind: "pickLookup"; column: string }
   | { kind: "move"; move: Move }
   | { kind: "finish" }
-  | { kind: "reactivate" };
+  | { kind: "reactivate"; statusReason: number | null };
 
 export type FormMessage = { type: "snapshot"; snapshot: Snapshot } | { type: "ping" } | { type: "closed" };
 export type PanelMessage = { type: "hello" } | { type: "command"; command: Command }

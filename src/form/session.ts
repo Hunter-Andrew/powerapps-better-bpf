@@ -16,7 +16,7 @@ import {
 } from "../core/bpf";
 import type { BPFConfig, ReadField, StageConfig } from "../core/types";
 import { getAttribute, inputType, isLocked, label, options, pickLookup, readFieldValue, readWireValue, writeWireValue } from "./fields";
-import { inactiveStateFor } from "./status";
+import { inactiveStateFor, readStatusReasons, type StatusReasons } from "./status";
 import type { PanelWidth } from "./width";
 
 const FORM_CREATE = 1;
@@ -57,6 +57,7 @@ export class FormSession {
   private lastStateCheck = 0;
   private readonly onDataLoad = () => void this.readState();
   private statusProblem: string | null = null;
+  private statusReasons: StatusReasons | null = null;
   private restoreSubmitModes: (() => void) | null = null;
 
   constructor(
@@ -67,6 +68,7 @@ export class FormSession {
     columns: string[],
     private readonly debug: boolean,
     private readonly width: PanelWidth,
+    private readonly onPosition: (position: number) => void,
   ) {
     this.link = openFormLink(session);
     this.link.onMessage = (message) => {
@@ -103,7 +105,7 @@ export class FormSession {
 
   // --- What the panel shows ---
 
-  private publish(always = false): void {
+  publish(always = false): void {
     this.watchState();
     if (!this.busy && this.restoreSubmitModes && this.form.ui.getFormType() !== FORM_CREATE) {
       this.restoreSubmitModes();
@@ -115,6 +117,7 @@ export class FormSession {
     const text = JSON.stringify(snapshot);
     if (!always && text === this.lastSent) return;
     this.lastSent = text;
+    this.onPosition(snapshot.position);
     this.link.send({ type: "snapshot", snapshot });
   }
 
@@ -189,6 +192,8 @@ export class FormSession {
       busy: this.busy,
       showMissing: this.attempted,
       actions: { back: false, next: false, finish: false, reactivate: false },
+      activeStatusReasons: [],
+      defaultStatusReason: null,
       debug: this.debug,
     };
     if (!this.config || base.problems.length > 0) return base;
@@ -237,6 +242,11 @@ export class FormSession {
     base.completed = completed;
     const canWrite = (this.form.ui.getFormType() as number) !== FORM_READ_ONLY;
     base.actions.reactivate = canWrite && completed && this.isInactive() && config.finish?.deactivate === true;
+    const reasons = this.activeStatusReasons();
+    if (base.actions.reactivate && reasons.length > 1) {
+      base.activeStatusReasons = reasons.map(({ value, text }) => ({ value, text }));
+      base.defaultStatusReason = this.statusReasons?.defaultActive ?? null;
+    }
     if (canAct && !completed) {
       base.actions.back = backIndex(config, position) >= 0;
       if (current) {
@@ -319,7 +329,7 @@ export class FormSession {
           await this.exclusively(() => this.finish());
           break;
         case "reactivate":
-          await this.exclusively(() => this.reactivate(), true);
+          await this.exclusively(() => this.reactivate(command.statusReason), true);
           break;
       }
     } catch (e) {
@@ -405,16 +415,24 @@ export class FormSession {
   }
 
   /** Makes the record active again and reopens the BPF at the stage it finished on. */
-  private async reactivate(): Promise<void> {
+  private async reactivate(statusReason: number | null): Promise<void> {
     const config = this.config as BPFConfig;
     if (!this.isInactive()) return;
-    // Without a status reason, Dataverse uses the active state's default.
+    const allowed = this.activeStatusReasons().map((r) => r.value);
+    if (statusReason !== null && !allowed.includes(statusReason)) throw new Error("Choose one of the status reasons.");
+    const status = statusReason ?? this.statusReasons?.defaultActive;
     await Xrm.WebApi.updateRecord(config.primaryEntityLogicalName, this.recordId(), {
       [config.columns.completedOn]: null,
       statecode: 0,
+      // Without a status reason, Dataverse uses the active state's default.
+      ...(status !== undefined && { statuscode: status }),
     });
     this.inactive = false;
     await this.reload("The record is active again. Refresh the page to see it.");
+  }
+
+  private activeStatusReasons() {
+    return this.statusReasons?.all.filter((r) => r.state === 0) ?? [];
   }
 
   private async reload(messageOnFailure: string): Promise<void> {
@@ -484,10 +502,11 @@ export class FormSession {
   private async checkStatusReason(): Promise<void> {
     const config = this.config as BPFConfig;
     try {
+      this.statusReasons = await readStatusReasons(config.primaryEntityLogicalName);
       await inactiveStateFor(config.primaryEntityLogicalName, config.finish?.statusReason as number);
     } catch (e) {
       this.statusProblem = messageOf(e);
-      this.publish();
     }
+    this.publish();
   }
 }

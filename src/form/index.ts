@@ -26,11 +26,25 @@ const PANEL_WEB_RESOURCE = "ach_/betterbpf/panel.html";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const sidePanes = () => (Xrm.App as any).sidePanes;
 
-let active: { session: FormSession; stopWatching: () => void } | null = null;
+/** Local storage: whether the user last left the side bar collapsed, so it stays that way on the next record. */
+const COLLAPSED_KEY = "ach_bpfpanel_collapsed";
+const COLLAPSE_CHECK_MS = 500;
+
+const isCollapsed = () => sidePanes().state === PANES_COLLAPSED;
+const wasCollapsed = () => localStorage.getItem(COLLAPSED_KEY) === "1";
+
+function rememberCollapsed(): void {
+  // The state is about whichever pane is selected, which may be someone else's.
+  if (sidePanes().getSelectedPane()?.paneId !== PANEL_ID || isCollapsed() === wasCollapsed()) return;
+  localStorage.setItem(COLLAPSED_KEY, isCollapsed() ? "1" : "0");
+}
+
+let active: { session: FormSession; stopWatching: () => void; collapseTimer?: ReturnType<typeof setInterval> } | null = null;
 
 function stop(): void {
   if (!active) return;
   active.stopWatching();
+  clearInterval(active.collapseTimer);
   active.session.dispose();
   active = null;
 }
@@ -48,11 +62,15 @@ export async function onLoad(context: Xrm.Events.EventContext, loadOptions: Load
   const sessionId = crypto.randomUUID();
   claimPanel(sessionId);
   const usable = config && problems.length === 0;
-  const width = new PanelWidth(() => sidePanes().state === PANES_COLLAPSED, (pixels) => {
+  const width = new PanelWidth(isCollapsed, (pixels) => {
     const pane = ownsPanel(sessionId) ? sidePanes().getPane(PANEL_ID) : undefined;
     if (pane) pane.width = pixels;
   });
-  const session = new FormSession(sessionId, form, config, problems, usable ? allColumns(config) : [], loadOptions.debug === true, width);
+  const session = new FormSession(sessionId, form, config, problems, usable ? allColumns(config) : [], loadOptions.debug === true, width, (position) => {
+    // The stage number stays visible on the panel's button while the side bar is collapsed.
+    const pane = ownsPanel(sessionId) ? sidePanes().getPane(PANEL_ID) : undefined;
+    if (pane && position > 0) pane.badge = position;
+  });
   active = {
     session,
     stopWatching: watchForLeaving(form, () => {
@@ -62,10 +80,13 @@ export async function onLoad(context: Xrm.Events.EventContext, loadOptions: Load
   };
 
   const existing = sidePanes().getPane(PANEL_ID);
-  const panel = existing ?? (await sidePanes().createPane({ paneId: PANEL_ID, title: "BPF", canClose: false, width: PanelWidth.initial() }));
+  const panel = existing ?? (await sidePanes().createPane({ paneId: PANEL_ID, title: "BPF", canClose: false, width: PanelWidth.initial(), keepBadgeOnSelect: true }));
   // The user may have moved on while the panel was being created: to another form with a BPF, or elsewhere.
   if (active?.session !== session) return closePanel(Xrm, sessionId);
   width.show(false);
+  if (!existing && wasCollapsed()) sidePanes().state = PANES_COLLAPSED;
+  active.collapseTimer = setInterval(rememberCollapsed, COLLAPSE_CHECK_MS);
+  session.publish(true);
   await panel.navigate(
     loadOptions.customPage
       ? // Param("recordId") is the one free value a custom page can receive that is checked to be a GUID.

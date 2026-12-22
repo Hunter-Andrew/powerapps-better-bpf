@@ -293,6 +293,28 @@ const tests = {
     await t.open("Manager review"); await width(t, 50);
   },
 
+  async "a collapsed side bar stays collapsed"(host) {
+    const t = await openPage(host);
+    const state = () => t.page.evaluate(() => Xrm.App.sidePanes.state);
+    const again = async () => {
+      await t.page.evaluate(() => fake.leave());
+      await until(async () => (await t.page.locator("#panel iframe").count()) === 0, "panel removed");
+      await t.page.evaluate(() => fake.open("AAAAAAAA-0000-4000-8000-000000000001"));
+      await t.summary("Stage 2 of 5");
+      await new Promise((r) => setTimeout(r, 700));
+    };
+    await t.summary("Stage 2 of 5");
+    assert.equal(await state(), 1);
+    assert.equal(await t.page.evaluate(() => Xrm.App.sidePanes.getPane().badge), 2, "the button shows the stage number");
+    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 0));
+    await new Promise((r) => setTimeout(r, 700));
+    await again(); assert.equal(await state(), 0);
+    await again(); assert.equal(await state(), 0, "and does not forget");
+    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 1));
+    await new Promise((r) => setTimeout(r, 700));
+    await again(); assert.equal(await state(), 1);
+  },
+
   async "finish and reopen"(host) {
     const t = await openPage(host);
     await t.summary("Stage 2 of 5");
@@ -333,7 +355,17 @@ const tests = {
     await t.button("Reactivate").click();
     await t.summary("Stage 2 of 2");
     const back = await t.page.evaluate(() => fake.lastUpdate.data);
-    assert.deepEqual([back.statecode, back.ach_completedon], [0, null]);
+    assert.deepEqual([back.statecode, back.statuscode, back.ach_completedon], [0, 1, null], "the default is offered first");
+
+    // With another active status reason, and with another inactive one from the config.
+    await t.open("Close out"); await t.button("Finish").click();
+    await t.summary("Complete (read-only)");
+    await t.open("Close out");
+    assert.deepEqual(await t.field("Status Reason").locator("option").allInnerTexts(), ["Active", "On Hold"]);
+    await t.field("Status Reason").selectOption({ label: "On Hold" });
+    await t.button("Reactivate").click();
+    await t.summary("Stage 2 of 2");
+    assert.equal(await t.page.evaluate(() => fake.lastUpdate.data.statuscode), 302570000);
 
     // Activate from the command bar, whether or not the form keeps its type up to date.
     for (const stale of [undefined, false, true]) {
@@ -348,6 +380,22 @@ const tests = {
     await until(async () => (await t.value("completedon")) === null, "the next save clears the old completion");
     await t.open("Close out"); await t.button("Finish").click();
     await t.summary("Complete (read-only)");
+
+    // Only one active status reason: nothing to choose.
+    const only = await openPage(host, "finish=302570001&record=none");
+    await only.page.route("**/*StatusAttributeMetadata*", (route) => route.fulfill({ json: { value: [{ OptionSet: { Options: [{ Value: 1, State: 0 }, { Value: 302570001, State: 1 }] } }] } }));
+    await only.page.evaluate(() => fake.open("AAAAAAAA-0000-4000-8000-000000000001"));
+    await only.summary("Stage 2 of 5");
+    await only.page.evaluate(atEnd);
+    await only.summary("Stage 2 of 2");
+    await only.open("Close out"); await only.button("Finish").click();
+    await only.summary("Complete (read-only)");
+    assert.equal(await only.page.evaluate(() => fake.lastUpdate.data.statuscode), 302570001);
+    await only.open("Close out");
+    await only.button("Reactivate").waitFor();
+    assert.equal(await only.field("Status Reason").count(), 0);
+    await only.button("Reactivate").click();
+    await only.summary("Stage 2 of 2");
 
     for (const [status, reason] of [["99", /99 does not exist/], ["1", /not an inactive status/]]) {
       const u = await openPage(host, `finish=${status}`);

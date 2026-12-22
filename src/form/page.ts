@@ -59,6 +59,8 @@ export function watchForLeaving(form: Xrm.FormContext, onLeave: () => void): () 
   let missingSince: number | null = null;
 
   const check = () => {
+    // Nobody can leave a form in a tab they are not looking at.
+    if (document.hidden) return;
     const where = whereabouts(form);
     if (where === "here") {
       arrived = true;
