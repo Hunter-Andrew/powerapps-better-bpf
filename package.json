@@ -15,7 +15,7 @@
     "build:solutions": "node scripts/build-solutions.mjs",
     "test:browser": "node dev/browser-test.mjs",
     "dev": "node scripts/dev.mjs",
-    "test:setup": "node dev/setup-test.mjs && node dev/check-test.mjs",
+    "test:check": "node dev/check-test.mjs",
     "build:test-config": "node scripts/build-config.mjs config/test.bpf.json build/test.config.js"
   },
   "devDependencies": {

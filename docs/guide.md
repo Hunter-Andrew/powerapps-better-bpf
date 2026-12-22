@@ -1,6 +1,6 @@
 # Set up a BPF
 
-You need the System Customizer role, and to have imported and published the `BetterBPF` solution.
+You need the System Customizer role, and to have imported and published the solution in [solutions](../solutions).
 
 ## 1. Prepare the table
 

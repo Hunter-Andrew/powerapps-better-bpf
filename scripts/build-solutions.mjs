@@ -1,10 +1,8 @@
-// Packs the solution zips into dist/ with "pac solution pack". Needs the Power Platform CLI (pac).
-// BetterBPF: the component. BetterBPFTest: the test table's config and setup page.
+// Packs the solution zip into dist/ with "pac solution pack". Needs the Power Platform CLI (pac).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { buildConfig } from "./build-config.mjs";
 import { root } from "./load-core.mjs";
 
 const VERSION = `${JSON.parse(await readFile(join(root, "package.json"), "utf8")).version}.0`;
@@ -122,8 +120,6 @@ async function pack({ name, title, webResources, control }) {
 }
 
 const built = (file) => readFile(join(root, "build", file), "utf8");
-const setupScript = await readFile(join(root, "spike/setup.js"), "utf8");
-const setupPage = (await readFile(join(root, "spike/setup.html"), "utf8")).replace("/*SCRIPT*/", () => setupScript);
 
 await pack({
   name: "BetterBPF",
@@ -132,13 +128,5 @@ await pack({
   webResources: [
     { name: "ach_/betterbpf/form.js", title: "Better BPF: form script", content: await built("form.js") },
     { name: "ach_/betterbpf/check.html", title: "Better BPF: check a config", content: await built("check.html") },
-  ],
-});
-await pack({
-  name: "BetterBPFTest",
-  title: "Better BPF Test",
-  webResources: [
-    { name: "ach_/betterbpf/test.config.js", title: "Better BPF: test config", content: await buildConfig(join(root, "config/test.bpf.json")) },
-    { name: "ach_/betterbpf/setup.html", title: "Better BPF: test table setup", content: setupPage },
   ],
 });

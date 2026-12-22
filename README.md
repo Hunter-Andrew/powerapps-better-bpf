@@ -23,7 +23,6 @@ The config check page and the narrow layout (0.4.0) have only run in local tests
 | [docs/guide.md](docs/guide.md) | How to set up a BPF, and the config reference |
 | [docs/SPEC.md](docs/SPEC.md) | Requirements (R1 to R21), architecture, config format, rules, spike, testing |
 | [docs/open-questions.md](docs/open-questions.md) | Decisions needed before building, with their answers |
-| [docs/spike-test.md](docs/spike-test.md) | How to import and test in a dev environment |
 | [docs/mockup/process-pane-collapsed.png](docs/mockup/process-pane-collapsed.png) | Approved look, collapsed state |
 | [docs/mockup/process-pane-mockup.dc.html](docs/mockup/process-pane-mockup.dc.html) | Mockup source: reference only, not production code, and does not run standalone |
 
@@ -40,15 +39,15 @@ Where the mockup and the spec disagree, the spec wins.
 | `BPFPanel` | The PCF, a thin host around `src/panel` |
 | `src/check` | Page that checks a config against an environment |
 | `config` | Config schema, sample, and the test table's BPF |
-| `spike` | Page that creates the test table. Throwaway |
+| `solutions` | The latest built solution, ready to import |
 | `dev` | Fake form and browser tests |
 
 ```
 npm ci
 npm run dev                # fake form at http://127.0.0.1:8123/dev/index.html 
 npm test                   # rules, config and stage moves
-npm run build:all          # solution zips in dist/ (needs the Power Platform CLI, pac)
+npm run build:all          # solution zip in dist/ (needs the Power Platform CLI, pac)
 npm run test:browser       # form script and panel together in Chromium (needs Playwright; run build:all first)
-npm run test:setup         # the setup page and the config check page (run build:all first)
+npm run test:check         # the config check page (run build:all first)
 npm run build:config -- path/to/name.bpf.json   # config web resource, without the check page
 ```
