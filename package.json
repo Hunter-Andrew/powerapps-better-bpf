@@ -6,17 +6,12 @@
   "type": "commonjs",
   "scripts": {
     "build": "pcf-scripts build",
-    "build:all": "npm run build:pcf && npm run build:scripts && npm run build:test-config && npm run build:solutions",
+    "build:all": "npm run build:pcf && npm run build:scripts && npm run build:solutions",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
-    "test": "vitest run",
     "build:pcf": "pcf-scripts build --buildMode production",
     "build:scripts": "node scripts/build.mjs",
     "build:config": "node scripts/build-config.mjs",
-    "build:solutions": "node scripts/build-solutions.mjs",
-    "test:browser": "node dev/browser-test.mjs",
-    "dev": "node scripts/dev.mjs",
-    "test:check": "node dev/check-test.mjs",
-    "build:test-config": "node scripts/build-config.mjs config/test.bpf.json build/test.config.js"
+    "build:solutions": "node scripts/build-solutions.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -26,7 +21,6 @@
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
     "@types/xrm": "^9.0.99",
-    "ajv": "^6.15.0",
     "esbuild": "^0.25.12",
     "eslint": "^9.39.5",
     "eslint-plugin-promise": "^7.3.0",
@@ -35,7 +29,6 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.44.0",
-    "vitest": "^3.2.7"
+    "typescript-eslint": "^8.44.0"
   }
 }

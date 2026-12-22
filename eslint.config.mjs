@@ -7,7 +7,7 @@ import typescriptEslint from "typescript-eslint";
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   {
-    ignores: ["**/generated/", "scripts/", "dev/", "solutions/", "out/", "build/"],
+    ignores: ["**/generated/", "scripts/", "solutions/", "out/", "build/"],
   },
   eslintjs.configs.recommended,
   ...typescriptEslint.configs.recommended,

@@ -16,7 +16,7 @@ now, and the path ahead, which updates as its values change.
 **To set up a BPF, read the [guide](docs/guide.md)** and start from the [sample config](config/sample.bpf.json).
 
 **Status:** tested in Power Apps up to 0.3.2, on desktop and in the mobile app, with one test table.
-The config check page and the narrow layout (0.4.0) have only run in local tests.
+The config check page and the narrow layout (0.4.0) have only run in local tests, not yet in Power Apps.
 
 | Document | Contents |
 |---|---|
@@ -38,16 +38,12 @@ Where the mockup and the spec disagree, the spec wins.
 | `src/bridge` | Messages between the two |
 | `BPFPanel` | The PCF, a thin host around `src/panel` |
 | `src/check` | Page that checks a config against an environment |
-| `config` | Config schema, sample, and the test table's BPF |
+| `config` | Config schema and sample |
+| `scripts` | Build steps |
 | `solutions` | The latest built solution, ready to import |
-| `dev` | Fake form and browser tests |
 
 ```
 npm ci
-npm run dev                # fake form at http://127.0.0.1:8123/dev/index.html 
-npm test                   # rules, config and stage moves
 npm run build:all          # solution zip in dist/ (needs the Power Platform CLI, pac)
-npm run test:browser       # form script and panel together in Chromium (needs Playwright; run build:all first)
-npm run test:check         # the config check page (run build:all first)
 npm run build:config -- path/to/name.bpf.json   # config web resource, without the check page
 ```
