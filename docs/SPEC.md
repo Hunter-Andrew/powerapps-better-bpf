@@ -90,7 +90,7 @@ Where the mockup differs, this spec wins:
 |---|---|
 | Pane UI | PCF control (TypeScript + React) in a custom page in the side pane. Confirm hosting in the spike. Use a plain HTML web resource only if the spike shows a reason and the owner agrees. |
 | Form script | TypeScript form library. Opens the pane, reads the config, reads and writes form values, runs Next, Back and Finish. |
-| Bridge | Small typed message interface between form script and pane. The form script passes the config to the pane. |
+| Bridge | Small typed message interface between form script and pane. The form script runs the rules and sends the pane a finished view to draw, so the logic exists in one place. |
 | Config | Script web resource generated from JSON, added to the form as a library. |
 | Data | Four columns on each primary entity. No new tables. |
 | Packaging | Solution-based, deployable with `pac` CLI. |

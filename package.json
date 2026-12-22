@@ -5,6 +5,8 @@
   "description": "Configurable process pane for Power Apps model-driven apps",
   "type": "commonjs",
   "scripts": {
+    "build": "pcf-scripts build",
+    "build:all": "npm run build:pcf && npm run build:scripts && npm run build:test-config && npm run build:solutions",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "test": "vitest run",
     "build:pcf": "pcf-scripts build --buildMode production",
@@ -12,7 +14,9 @@
     "build:config": "node scripts/build-config.mjs",
     "build:solutions": "node scripts/build-solutions.mjs",
     "test:browser": "node dev/browser-test.mjs",
-    "dev": "node scripts/dev.mjs"
+    "dev": "node scripts/dev.mjs",
+    "test:setup": "node dev/setup-test.mjs",
+    "build:test-config": "node scripts/build-config.mjs config/test.process.json build/test.config.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

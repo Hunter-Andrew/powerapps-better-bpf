@@ -13,3 +13,5 @@ Read `docs/SPEC.md`, `docs/open-questions.md` and `docs/mockup/` before writing 
 - Check platform behaviour against Microsoft Learn; the spec's statements about it are untested assumptions.
 - The mockup is a visual reference. Do not run it or copy its code; the spec wins where they differ.
 - Say "primary entity" / "primary record" for the table and row the process runs on. The config setting is `primaryEntityLogicalName`.
+- Until `docs/spike-test.md` has passed in a real environment, do not build beyond the spike. Tests in `dev/` use a fake form and prove nothing about the platform.
+- Run `npm run typecheck`, `npm test`, `npm run build:all`, `npm run test:browser` and `npm run test:setup` before committing code.

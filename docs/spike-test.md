@@ -1,0 +1,81 @@
+# Spike test guide
+
+This checks the riskiest assumption: that a side pane and a form can work together in a
+real model-driven app. Everything has run only against a **fake form** so far, so any step
+here may fail. Please report what you see, including error text.
+
+There are two versions of the pane with the same UI and behaviour:
+
+- **Part A, web page**: quick to set up. It shows whether the form script and messaging work.
+- **Part B, PCF in a custom page**: the version we want. If A works and B does not, the problem is the custom page.
+
+Use a dev environment. You need the System Customizer or System Administrator role.
+
+## 1. Import
+
+1. In [make.powerapps.com](https://make.powerapps.com), pick the dev environment.
+2. If you already have a publisher with the prefix `ach`, check that its unique name is `AndrewHunter`
+   (**Solutions > Publishers**). If it differs, stop and tell Claude: the import may clash with it.
+3. **Solutions > Import solution**: import `ProcessPane_0_1_0_0.zip`, then `ProcessPaneTest_0_1_0_0.zip`.
+4. **Publish all customizations**. This also publishes anyone else's unpublished work in that environment.
+
+## 2. Create the test table
+
+1. Open `https://<your-org>.crm.dynamics.com/WebResources/ach_/processpane/setup.html`
+   (use your environment's own address).
+2. Select **Create the test table** and wait for "The test table is ready". It lists each step.
+   If it says "Stopped", copy the message. You can run it again safely.
+3. In make.powerapps.com, open the **Process Pane test** solution. Select **New > App > Model-driven app**,
+   name it "Process Pane Test", add the **Process Test** table, then save and publish.
+
+## 3. Part A: web page version
+
+Play the app, open **Process Tests** and select **New**.
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| A1 | Look at the right side | Pane titled Process: "Stage 1 of 4", Intake is current, all collapsed | |
+| A2 | Leave the new form without typing | No "unsaved changes" warning; the pane goes away | |
+| A3 | New again. Open Intake in the pane, fill in Request type = Purchase, Amount = 18000, Description | Values appear on the form straight away, still unsaved. Director approval appears in the path | |
+| A4 | Change Amount to 500 on the form, then back to 18000 | The pane follows; Director approval goes and comes back | |
+| A5 | Fill in Name on the form, then **Next stage** in the pane | One save. "Stage 2 of 5", Intake has a checkmark | |
+| A6 | Open Manager review, select **Next stage** | Blocked. Justification and Cost center are named and highlighted | |
+| A7 | Fill in the text, a date and the Requester lookup in the pane | All reach the form with the right date and person | |
+| A8 | **Next stage**, then change Request type to Contract and Amount to 10 on the form | Current stage stays Director approval and past stages stay. Legal review appears after it | |
+| A9 | **Back**, then open Intake and **Set as active stage** | Moves back. Later stages are no longer shown as past | |
+| A10 | Switch form tabs or scroll (use Related if there is one tab) | The pane stays and still works | |
+| A11 | Create a second record. Switch between the two | The pane always matches the open record | |
+| A12 | Open the two records in two browser tabs; edit one | The other tab's pane does not change | |
+| A13 | Go to the list of records | The pane goes away within a few seconds | |
+| A14 | New record: fill in Name and save with the form's own **Save** | Active Stage becomes Intake in the list view (add the column to the view) | |
+| A15 | Take a record to Close out, then **Finish** | Pane says Complete. Open Close out and **Set as active stage** to reopen | |
+| A16 | Set a date and time in the Procurement stage | The form shows the same time | |
+
+If the pane says it "cannot reach the form", copy the details at the bottom of it.
+
+## 4. Part B: PCF in a custom page
+
+1. **Allow the PCF.** Power Platform admin center > your environment > **Settings > Product > Features** >
+   turn on **Power Apps component framework for canvas apps**.
+2. **Create the page.** In the Process Pane test solution: **New > App > Page**, blank.
+3. **Add the PCF.** **+ Add > Get more components > Code**, choose **Process Pane** and import it. Then add it
+   to the page from **Code components**.
+4. **Set its properties:** Session ID = `Param("recordId")`, X = `0`, Y = `0`, Width = `Parent.Width`,
+   Height = `Parent.Height`.
+5. **Save and publish.** The pane will say "Waiting for a session ID" in the editor. That is expected.
+6. **Add the page to the app:** edit the app, **Add page > Custom page**, choose yours, clear "Show in navigation",
+   save and publish.
+7. **Point the form at it.** Note the page's **Name** in the solution (such as `ach_page_a1b2c`). Edit the
+   Process Test main form: **Events > On Load > ach.ProcessPane.onLoad**, and set the parameters to the line
+   below with your name in it. Save and publish.
+
+   ```
+   {"customPage": "ach_page_a1b2c", "debug": true}
+   ```
+
+Refresh the app and repeat A1 to A16. The details at the bottom of the pane should say `host: PCF`.
+**Please send those details even if everything works.** They show how the custom page is hosted.
+
+## 5. Clean up
+
+Delete the "Process Pane Test" app, the custom page, the **Process Test** table, then the two solutions.

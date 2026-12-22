@@ -8,7 +8,7 @@ const common = {
   bundle: true,
   minify: true,
   target: "es2020",
-  legalComments: "none",
+  legalComments: "eof",
   define: { "process.env.NODE_ENV": '"production"' },
   absWorkingDir: root,
 };

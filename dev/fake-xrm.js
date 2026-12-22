@@ -13,7 +13,7 @@
     [P + "costcenter"]: ["string", "Cost center", { max: 20 }],
     [P + "requester"]: ["lookup", "Requester", { entityTypes: ["systemuser"] }],
     [P + "neededby"]: ["datetime", "Needed by", { format: "date" }],
-    [P + "budget"]: ["decimal", "Budget", { min: 0, max: 1e9, precision: 2 }],
+    [P + "budget"]: ["money", "Budget", { min: 0, max: 1e9, precision: 2 }],
     [P + "overbudgetreason"]: ["string", "Over budget reason", { max: 200 }],
     [P + "counterparty"]: ["string", "Counterparty", { max: 100 }],
     [P + "termmonths"]: ["integer", "Term (months)", { min: 0, max: 120 }],
@@ -94,7 +94,7 @@
       };
       input.onchange = () => {
         const v = input.value;
-        value = v === "" ? null : type === "boolean" ? v === "1" : ["decimal", "integer", "optionset"].includes(type) ? Number(v)
+        value = v === "" ? null : type === "boolean" ? v === "1" : ["decimal", "money", "integer", "optionset"].includes(type) ? Number(v)
           : type === "datetime" ? new Date(info.format === "date" ? `${v}T00:00` : v) : v;
         attribute.fireOnChange();
       };
