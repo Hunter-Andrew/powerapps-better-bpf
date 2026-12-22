@@ -15,3 +15,4 @@ Read `docs/SPEC.md`, `docs/open-questions.md` and `docs/mockup/` before writing 
 - Say "primary entity" / "primary record" for the table and row the process runs on. The config setting is `primaryEntityLogicalName`.
 - Until `docs/spike-test.md` has passed in a real environment, do not build beyond the spike. Tests in `dev/` use a fake form and prove nothing about the platform.
 - Run `npm run typecheck`, `npm test`, `npm run build:all`, `npm run test:browser` and `npm run test:setup` before committing code.
+- Column names use proper case: display name "Request Type", schema name `ach_RequestType`. Config files still use the logical name, which Dataverse always makes lowercase (`ach_requesttype`).

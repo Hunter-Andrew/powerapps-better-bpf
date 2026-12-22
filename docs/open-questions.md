@@ -55,6 +55,15 @@ review questions are Claude's suggestions, not the owner's.
 | 29 | Is the "no longer applicable" label dropped? | Yes. | Yes |
 | 30 | If the active stage key is unknown, can the user still move back to a known past stage? | Yes. Show an error and block Next and Finish. | Yes, but this is not a full fix: the message must send the user to an administrator. |
 
+## Round 5: naming
+
+Raised by the owner during the spike. Apply after the spike, so the build being tested does not change under it.
+
+| # | Question | Suggested default | Answer |
+|---|---|---|---|
+| 31 | How are columns named? | | Proper case for display names and schema names. |
+| 32 | What replaces "Process" and "Process Pane"? | "Better BPF" for the product and "BPF Panel" for the pane, to tell it apart from the out-of-the-box BPF. | "BPF" and "BPF Panel" preferred. Whether to add a distinguishing word is open. |
+
 ## Terminology and primary entity (owner, round 2)
 
 - **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.
