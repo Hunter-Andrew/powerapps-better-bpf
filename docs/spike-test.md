@@ -16,7 +16,7 @@ Use a dev environment. You need the System Customizer or System Administrator ro
 1. In [make.powerapps.com](https://make.powerapps.com), pick the dev environment.
 2. If you already have a publisher with the prefix `ach`, check that its unique name is `AndrewHunter`
    (**Solutions > Publishers**). If it differs, stop and tell Claude: the import may clash with it.
-3. **Solutions > Import solution**: import `ProcessPane_0_1_0_0.zip`, then `ProcessPaneTest_0_1_0_0.zip`.
+3. Download the zips from [spike/solutions](../spike/solutions). **Solutions > Import solution**: import `ProcessPane_0_1_0_0.zip`, then `ProcessPaneTest_0_1_0_0.zip`.
 4. **Publish all customizations**. This also publishes anyone else's unpublished work in that environment.
 
 ## 2. Create the test table
