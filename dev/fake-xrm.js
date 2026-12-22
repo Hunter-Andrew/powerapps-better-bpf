@@ -42,6 +42,7 @@
     const stored = { ...(id ? records[id] : {}) };
     const attributes = {};
     const saveHandlers = new Set();
+    const loadHandlers = new Set();
     forms.replaceChildren();
 
     for (const [name, [type, text, info]] of Object.entries(COLUMNS)) {
@@ -105,7 +106,7 @@
 
     const form = {
       getAttribute: (name) => attributes[name] ?? null,
-      ui: { getFormType: () => (!recordId ? 1 : fake.inactive.has(recordId) ? 4 : fake.readOnly ? 3 : 2) },
+      ui: { getFormType: () => (!recordId ? 1 : (fake.staleFormType ?? fake.inactive.has(recordId)) ? 4 : fake.readOnly ? 3 : 2) },
       data: {
         isValid: () => true,
         async save() {
@@ -121,8 +122,11 @@
           records[recordId] = { ...records[recordId], ...stored };
           fake.page = { pageType: "entityrecord", entityName: ENTITY, entityId: recordId };
         },
+        addOnLoad: (h) => loadHandlers.add(h),
+        removeOnLoad: (h) => loadHandlers.delete(h),
         async refresh() {
           for (const [name, a] of Object.entries(attributes)) { stored[name] = records[recordId][name] ?? null; a.setValue(stored[name]); }
+          loadHandlers.forEach((h) => h());
         },
         entity: {
           getEntityName: () => ENTITY,
@@ -139,6 +143,8 @@
   }
 
   fake.open = openForm;
+  // The command bar's Activate: refreshes the form's data without loading the form again.
+  fake.activate = async (id) => { fake.inactive.delete(id); await fake.form.data.refresh(); };
   // Real Power Apps does not say what a form left behind reports, so each possibility can be tried.
   fake.leave = (how = "context") => {
     forms.replaceChildren();
@@ -153,8 +159,10 @@
   let panel = null;
   window.Xrm = {
     App: { sidePanes: {
+      state: 1,
       getPane: () => panel ?? undefined,
       async createPane(options) {
+        await new Promise((r) => setTimeout(r, Number(params.get("slowpane") ?? 0)));
         fake.paneOptions = options;
         const frame = document.createElement("iframe");
         frame.title = options.title;
@@ -178,11 +186,13 @@
       getGlobalContext: () => ({ getClientUrl: () => location.origin }),
       lookupObjects: async (o) => { fake.lookupOptions = o; return [{ id: "{CCCCCCCC-0000-4000-8000-000000000001}", name: "Sample person", entityType: o.entityTypes[0] }]; },
     },
-    WebApi: { async updateRecord(entity, id, data) {
+    WebApi: { async retrieveRecord(entity, id) { return { statecode: fake.inactive.has(id) ? 1 : 0 }; },
+    async updateRecord(entity, id, data) {
       if (fake.failNextUpdate) { fake.failNextUpdate = false; throw { message: "Simulated update failure." }; }
       fake.lastUpdate = { entity, id, data };
-      records[id].ach_completedon = new Date(data.ach_completedon);
+      if ("ach_completedon" in data) records[id].ach_completedon = data.ach_completedon && new Date(data.ach_completedon);
       if (data.statecode === 1) fake.inactive.add(id);
+      if (data.statecode === 0) fake.inactive.delete(id);
     } },
   };
 

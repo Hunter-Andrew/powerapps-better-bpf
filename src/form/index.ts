@@ -1,7 +1,7 @@
 import { allColumns, validateConfig } from "../core/config";
 import type { BPFConfig } from "../core/types";
 import { claimPanel, closePanel, ownsPanel, PANEL_ID } from "../sidePane";
-import { isShowing } from "./page";
+import { watchForLeaving } from "./page";
 import { FormSession } from "./session";
 import { PanelWidth } from "./width";
 
@@ -19,32 +19,20 @@ interface LoadOptions {
   debug?: boolean;
 }
 
+/** Documented value of sidePanes.state when the user has collapsed the side bar. */
+const PANES_COLLAPSED = 0;
 const PANEL_WEB_RESOURCE = "ach_/betterbpf/panel.html";
-const WATCH_MS = 500;
-/** The page can lag behind a form load, so leaving must be seen several times in a row. */
-const LEFT_AFTER = 3;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const sidePanes = () => (Xrm.App as any).sidePanes;
 
-let active: { session: FormSession; watcher: ReturnType<typeof setInterval> } | null = null;
+let active: { session: FormSession; stopWatching: () => void } | null = null;
 
 function stop(): void {
   if (!active) return;
-  clearInterval(active.watcher);
+  active.stopWatching();
   active.session.dispose();
   active = null;
-}
-
-/** Closes the panel once the user has left the record, unless another form has taken it over. */
-function watch(sessionId: string, form: Xrm.FormContext): ReturnType<typeof setInterval> {
-  let misses = 0;
-  return setInterval(() => {
-    misses = isShowing(form) ? 0 : misses + 1;
-    if (misses < LEFT_AFTER) return;
-    stop();
-    closePanel(Xrm, sessionId);
-  }, WATCH_MS);
 }
 
 /** Form OnLoad handler. Tick "Pass execution context as first parameter". */
@@ -60,19 +48,23 @@ export async function onLoad(context: Xrm.Events.EventContext, loadOptions: Load
   const sessionId = crypto.randomUUID();
   claimPanel(sessionId);
   const usable = config && problems.length === 0;
-  const width = new PanelWidth((pixels) => {
+  const width = new PanelWidth(() => sidePanes().state === PANES_COLLAPSED, (pixels) => {
     const pane = ownsPanel(sessionId) ? sidePanes().getPane(PANEL_ID) : undefined;
     if (pane) pane.width = pixels;
   });
+  const session = new FormSession(sessionId, form, config, problems, usable ? allColumns(config) : [], loadOptions.debug === true, width);
   active = {
-    session: new FormSession(sessionId, form, config, problems, usable ? allColumns(config) : [], loadOptions.debug === true, width),
-    watcher: watch(sessionId, form),
+    session,
+    stopWatching: watchForLeaving(form, () => {
+      stop();
+      closePanel(Xrm, sessionId);
+    }),
   };
 
   const existing = sidePanes().getPane(PANEL_ID);
   const panel = existing ?? (await sidePanes().createPane({ paneId: PANEL_ID, title: "BPF", canClose: false, width: PanelWidth.initial() }));
-  // The user may have moved on while the panel was being created.
-  if (!ownsPanel(sessionId)) return;
+  // The user may have moved on while the panel was being created: to another form with a BPF, or elsewhere.
+  if (active?.session !== session) return closePanel(Xrm, sessionId);
   width.show(false);
   await panel.navigate(
     loadOptions.customPage

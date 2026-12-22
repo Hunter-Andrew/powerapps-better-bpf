@@ -1,6 +1,6 @@
 # Spike test guide
 
-> For version **0.2.2** (Better BPF). If you started testing **0.1.0** (Process Pane), finish with
+> For version **0.2.3** (Better BPF). If you started testing **0.1.0** (Process Pane), finish with
 > [the guide for that version](https://github.com/Hunter-Andrew/powerapps-better-bpf/blob/9c717aa3cb368f71dafaec8e807b2206e5c135fb/docs/spike-test.md).
 > The two are separate installs. Clean up 0.1.0 before importing this one, to avoid mixing them up.
 
@@ -20,7 +20,7 @@ Use a dev environment. You need the System Customizer or System Administrator ro
 1. In [make.powerapps.com](https://make.powerapps.com), pick the dev environment.
 2. If you already have a publisher with the prefix `ach`, check that its unique name is `AndrewHunter`
    (**Solutions > Publishers**). If it differs, stop and tell Claude: the import may clash with it.
-3. Download the zips from [spike/solutions](../spike/solutions). **Solutions > Import solution**: import `BetterBPF_0_2_2_0.zip`, then `BetterBPFTest_0_2_2_0.zip`.
+3. Download the zips from [spike/solutions](../spike/solutions). **Solutions > Import solution**: import `BetterBPF_0_2_3_0.zip`, then `BetterBPFTest_0_2_3_0.zip`.
 4. **Publish all customizations**. This also publishes anyone else's unpublished work in that environment.
 
 ## 2. Create the test table
@@ -50,11 +50,11 @@ Play the app, open **BPF Tests** and select **New**.
 | A10 | Switch form tabs or scroll (use Related if there is one tab) | The panel stays and still works | |
 | A11 | Create a second record. Switch between the two | The panel always matches the open record | |
 | A12 | Open the two records in two browser tabs; edit one | The other tab's panel does not change | |
-| A13 | With the panel showing, go to a list, then to a record of another table such as a user | The panel **and its button on the right** go away within a few seconds, and stay away | |
+| A13 | With the panel showing, go to a list, then to a record of another table such as a user | The panel **and its button on the right** go away almost at once, and stay away | |
 | A13a | Open and close a stage | The panel is wider while a stage is open and narrower when all are closed | |
 | A13b | Drag the panel's edge with a stage open, wait a second, then do the same with all closed. Open and close stages, then refresh the page | Each of the two widths is remembered separately | |
 | A14 | New record: fill in Name and save with the form's own **Save** | Active Stage becomes Intake in the list view (add the column to the view) | |
-| A15 | Take a record to Close out, then **Finish** | Panel says "Complete (read-only)". The record is now Inactive. After **Activate**, open Close out and **Set as active stage** to reopen | |
+| A15 | Take a record to Close out, then **Finish** | Panel says "Complete (read-only)". The record is now Inactive. **Reactivate** in Close out makes it active and reopens the BPF there. Finish again, then use **Activate** in the command bar: the panel reopens within a few seconds, without refreshing | |
 | A16 | Set a date and time in the Procurement stage | The form shows the same time | |
 
 If the panel says it "cannot reach the form", copy the details at the bottom of it.
@@ -90,8 +90,10 @@ Reported by the owner on Part A (web page version). Part B has not been tested.
 |---|---|
 | New record straight to Next; first save writes Intake; lookup and dates; switching records; two tabs; failed save | Works |
 | Finish and reopen, without deactivation | Works |
-| Leaving the record | **Failed**: the panel and its button stayed on lists and on other tables' records. Fix in 0.2.2, not yet confirmed |
-| Changing values later (A8), Finish with deactivation, panel width | Not tested yet |
+| Leaving the record | Works since 0.2.2, but took 1 to 2 seconds. Made faster in 0.2.3, not yet confirmed |
+| Changing values later (A8), panel widths | Works |
+| Finish with deactivation | Works |
+| Reactivating | **Failed** in 0.2.2: no way to do it from the panel, and the command bar's Activate needed a page refresh. Fix in 0.2.3, not yet confirmed |
 
 ## 5. Clean up
 

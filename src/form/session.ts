@@ -20,11 +20,13 @@ import { inactiveStateFor } from "./status";
 import type { PanelWidth } from "./width";
 
 const FORM_CREATE = 1;
+const FORM_EDITABLE = 2;
 const FORM_READ_ONLY = 3;
 const FORM_INACTIVE = 4;
 
 const POLL_MS = 500;
 const PING_MS = 2000;
+const STATE_CHECK_MS = 3000;
 
 function messageOf(error: unknown): string {
   const message = (error as { message?: unknown } | null)?.message;
@@ -36,7 +38,10 @@ export class FormSession {
   private readonly link: FormLink;
   private readonly timers: ReturnType<typeof setInterval>[] = [];
   private readonly refresh = () => this.publish();
-  private readonly onSave = () => this.stampFirstStage();
+  private readonly onSave = () => {
+    this.stampFirstStage();
+    this.clearOldCompletion();
+  };
   private readonly watched: { removeOnChange(handler: () => void): void }[] = [];
   private readonly fieldErrors = new Map<string, string>();
   private readonly read: ReadField = (column) => readFieldValue(this.form, column);
@@ -46,8 +51,11 @@ export class FormSession {
   private message: string | null = null;
   private attempted = false;
   private busy = false;
-  /** Set after Finish deactivates the record, until the form reloads. */
-  private deactivated = false;
+  /** Whether the record is inactive, as last read from the server. Null until read; then the form type decides. */
+  private inactive: boolean | null = null;
+  private lastFormType: number;
+  private lastStateCheck = 0;
+  private readonly onDataLoad = () => void this.readState();
   private statusProblem: string | null = null;
   private restoreSubmitModes: (() => void) | null = null;
 
@@ -73,6 +81,9 @@ export class FormSession {
       if (attribute) this.watched.push(attribute);
     }
     form.data.entity.addOnSave(this.onSave);
+    form.data.addOnLoad?.(this.onDataLoad);
+    this.lastFormType = form.ui.getFormType();
+    if (this.lastFormType === FORM_INACTIVE || (config && getAttribute(form, config.columns.completedOn)?.getValue())) void this.readState();
     // Catches what raises no event: values set by other scripts, locked fields, saves, business rules.
     this.timers.push(setInterval(() => this.publish(), POLL_MS));
     this.timers.push(setInterval(() => this.link.send({ type: "ping" }), PING_MS));
@@ -85,6 +96,7 @@ export class FormSession {
     this.width.dispose();
     this.watched.forEach((a) => a.removeOnChange(this.refresh));
     this.form.data.entity.removeOnSave(this.onSave);
+    this.form.data.removeOnLoad?.(this.onDataLoad);
     this.link.send({ type: "closed" });
     this.link.close();
   }
@@ -92,6 +104,7 @@ export class FormSession {
   // --- What the panel shows ---
 
   private publish(always = false): void {
+    this.watchState();
     if (!this.busy && this.restoreSubmitModes && this.form.ui.getFormType() !== FORM_CREATE) {
       this.restoreSubmitModes();
       this.restoreSubmitModes = null;
@@ -117,11 +130,51 @@ export class FormSession {
 
   private isReadOnly(): boolean {
     const type = this.form.ui.getFormType() as number;
-    return this.deactivated || type === FORM_READ_ONLY || type === FORM_INACTIVE;
+    return type === FORM_READ_ONLY || this.isInactive();
+  }
+
+  private isInactive(): boolean {
+    return this.inactive ?? this.form.ui.getFormType() === (FORM_INACTIVE as number);
+  }
+
+  /**
+   * Activating a record from the command bar does not reload the form, so its form type can
+   * be out of date. Asks the server whenever something suggests the state may have changed.
+   */
+  private watchState(): void {
+    const type = this.form.ui.getFormType() as number;
+    const changed = type !== this.lastFormType;
+    this.lastFormType = type;
+    const disagrees = this.inactive !== null && type !== FORM_READ_ONLY && this.inactive !== (type === FORM_INACTIVE);
+    if (changed || (disagrees && Date.now() - this.lastStateCheck > STATE_CHECK_MS)) void this.readState();
+  }
+
+  private async readState(): Promise<void> {
+    const id = this.recordId();
+    if (!id || !this.config) return;
+    this.lastStateCheck = Date.now();
+    try {
+      const record = await Xrm.WebApi.retrieveRecord(this.config.primaryEntityLogicalName, id, "?$select=statecode");
+      this.inactive = record.statecode !== 0;
+    } catch {
+      this.inactive = null; // Fall back on the form type.
+    }
+    this.publish();
+  }
+
+  private recordId(): string {
+    return this.form.data.entity.getId().replace(/[{}]/g, "");
   }
 
   private isCompleted(): boolean {
-    return Boolean(getAttribute(this.form, (this.config as BPFConfig).columns.completedOn)?.getValue());
+    if (!getAttribute(this.form, (this.config as BPFConfig).columns.completedOn)?.getValue()) return false;
+    return !this.isReactivated();
+  }
+
+  /** Finish deactivates in the same update that completes the BPF, so an active record has been reactivated since. */
+  private isReactivated(): boolean {
+    if (!this.config?.finish?.deactivate) return false;
+    return this.inactive === false || (this.inactive === null && this.form.ui.getFormType() === (FORM_EDITABLE as number));
   }
 
   private snapshot(): Snapshot {
@@ -135,7 +188,7 @@ export class FormSession {
       readOnly: this.isReadOnly(),
       busy: this.busy,
       showMissing: this.attempted,
-      actions: { back: false, next: false, finish: false },
+      actions: { back: false, next: false, finish: false, reactivate: false },
       debug: this.debug,
     };
     if (!this.config || base.problems.length > 0) return base;
@@ -182,6 +235,8 @@ export class FormSession {
     base.position = past.length + 1;
     base.total = entries.length;
     base.completed = completed;
+    const canWrite = (this.form.ui.getFormType() as number) !== FORM_READ_ONLY;
+    base.actions.reactivate = canWrite && completed && this.isInactive() && config.finish?.deactivate === true;
     if (canAct && !completed) {
       base.actions.back = backIndex(config, position) >= 0;
       if (current) {
@@ -263,6 +318,9 @@ export class FormSession {
         case "finish":
           await this.exclusively(() => this.finish());
           break;
+        case "reactivate":
+          await this.exclusively(() => this.reactivate(), true);
+          break;
       }
     } catch (e) {
       this.message = messageOf(e);
@@ -270,9 +328,9 @@ export class FormSession {
     this.publish(true);
   }
 
-  private async exclusively(action: () => Promise<void>): Promise<void> {
+  private async exclusively(action: () => Promise<void>, evenIfReadOnly = false): Promise<void> {
     if (!this.config || this.configProblems.length > 0 || this.missingColumns().length > 0) return;
-    if (this.isReadOnly()) throw new Error("This record is read-only.");
+    if (this.isReadOnly() && !evenIfReadOnly) throw new Error("This record is read-only.");
     this.busy = true;
     this.publish();
     try {
@@ -337,16 +395,33 @@ export class FormSession {
     await this.saveWith(here);
     this.attempted = false;
     // Completion and status go in one update, so the record cannot end up with only one of them.
-    await Xrm.WebApi.updateRecord(entity, this.form.data.entity.getId().replace(/[{}]/g, ""), {
+    await Xrm.WebApi.updateRecord(entity, this.recordId(), {
       [columns.completedOn]: new Date().toISOString(),
       statecode: state,
       statuscode: status,
     });
-    this.deactivated = true;
+    this.inactive = true;
+    await this.reload("The BPF is finished. Refresh the page to see it.");
+  }
+
+  /** Makes the record active again and reopens the BPF at the stage it finished on. */
+  private async reactivate(): Promise<void> {
+    const config = this.config as BPFConfig;
+    if (!this.isInactive()) return;
+    // Without a status reason, Dataverse uses the active state's default.
+    await Xrm.WebApi.updateRecord(config.primaryEntityLogicalName, this.recordId(), {
+      [config.columns.completedOn]: null,
+      statecode: 0,
+    });
+    this.inactive = false;
+    await this.reload("The record is active again. Refresh the page to see it.");
+  }
+
+  private async reload(messageOnFailure: string): Promise<void> {
     try {
       await this.form.data.refresh(false);
     } catch {
-      this.message = "The BPF is finished. Refresh the page to see it.";
+      this.message = messageOnFailure;
     }
   }
 
@@ -396,6 +471,14 @@ export class FormSession {
       [columns.activeStageKey, start.key],
       [columns.activeStage, start.name],
     ]);
+  }
+
+  /** After a reactivation from the command bar the old completion date is still there. The next save removes it. */
+  private clearOldCompletion(): void {
+    if (!this.config || this.configProblems.length > 0 || this.missingColumns().length > 0) return;
+    const { completedOn } = this.config.columns;
+    if (!this.isReactivated() || !getAttribute(this.form, completedOn).getValue()) return;
+    this.restoreSubmitModes = this.write([[completedOn, null]]);
   }
 
   private async checkStatusReason(): Promise<void> {

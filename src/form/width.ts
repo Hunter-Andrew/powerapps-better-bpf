@@ -1,10 +1,10 @@
 type State = "open" | "collapsed";
 
-/** Microsoft asks for pages in a side pane to fit in 300 pixels. */
 const DEFAULTS: Record<State, number> = { collapsed: 300, open: 400 };
-const MIN = 300;
-/** Below this the pane itself has been collapsed, which is not a width to remember. */
-const PANE_COLLAPSED = 200;
+/** With all stages collapsed the numbers alone still work. Fields need more room. Power Apps may set a higher limit. */
+const MIN: Record<State, number> = { collapsed: 50, open: 300 };
+/** Narrower than this the panel is not on show, which is not a width to remember. */
+const NOT_SHOWN = 40;
 /** A width counts once it has held this long, so animations and drags in progress do not. */
 const STABLE_MS = 600;
 /** Local storage: remembered for this user's browser, on every record and table. */
@@ -15,7 +15,7 @@ function savedWidths(): Record<State, number> {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Partial<Record<State, unknown>>;
     const pick = (state: State) => {
       const width = saved[state];
-      return typeof width === "number" && width >= MIN ? width : DEFAULTS[state];
+      return typeof width === "number" && width >= MIN[state] ? width : DEFAULTS[state];
     };
     return { open: pick("open"), collapsed: pick("collapsed") };
   } catch {
@@ -43,7 +43,10 @@ export class PanelWidth {
   private content: number | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly apply: (width: number) => void) {}
+  constructor(
+    private readonly isPaneCollapsed: () => boolean,
+    private readonly apply: (width: number) => void,
+  ) {}
 
   static initial(): number {
     return savedWidths().collapsed;
@@ -76,13 +79,13 @@ export class PanelWidth {
   private remember(stable = false): void {
     if (this.content === null) return;
     const now = { content: this.content, window: windowWidth() };
-    if (now.content < PANE_COLLAPSED) {
+    if (now.content < NOT_SHOWN || this.isPaneCollapsed()) {
       this.settled = null;
       return;
     }
     if (this.settled && this.settled.window === now.window && this.settled.content !== now.content) {
       const widths = savedWidths();
-      widths[this.state] = Math.max(MIN, Math.round(widths[this.state] + now.content - this.settled.content));
+      widths[this.state] = Math.max(MIN[this.state], Math.round(widths[this.state] + now.content - this.settled.content));
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(widths));
       } catch {

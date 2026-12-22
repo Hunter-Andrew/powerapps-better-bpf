@@ -47,7 +47,7 @@ export interface Snapshot {
   busy: boolean;
   /** Highlight missing required fields (after a blocked Next or Finish). */
   showMissing: boolean;
-  actions: { back: boolean; next: boolean; finish: boolean };
+  actions: { back: boolean; next: boolean; finish: boolean; reactivate: boolean };
   debug: boolean;
 }
 
@@ -55,7 +55,8 @@ export type Command =
   | { kind: "setValue"; column: string; value: WireValue }
   | { kind: "pickLookup"; column: string }
   | { kind: "move"; move: Move }
-  | { kind: "finish" };
+  | { kind: "finish" }
+  | { kind: "reactivate" };
 
 export type FormMessage = { type: "snapshot"; snapshot: Snapshot } | { type: "ping" } | { type: "closed" };
 export type PanelMessage = { type: "hello" } | { type: "command"; command: Command }

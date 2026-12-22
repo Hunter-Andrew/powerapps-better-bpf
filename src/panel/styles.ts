@@ -1,5 +1,5 @@
 export const styles = `
-.ach-bpf{box-sizing:border-box;height:100%;overflow:auto;padding:14px 16px;background:#fff;color:#1f2328;font:14px "Segoe UI",system-ui,sans-serif}
+.ach-bpf{box-sizing:border-box;position:relative;height:100%;overflow:auto;padding:14px 16px;background:#fff;color:#1f2328;font:14px "Segoe UI",system-ui,sans-serif}
 .ach-bpf *{box-sizing:border-box}
 .ach-bpf h2{margin:0;font-size:16px;font-weight:600}
 .ach-bpf-summary{color:#555b63;margin:4px 0 10px}
@@ -32,5 +32,10 @@ textarea.ach-bpf-input{height:88px;padding:8px;resize:vertical}
 .ach-bpf-button.square{width:44px;padding:0;flex-shrink:0}
 .ach-bpf-button:disabled{opacity:.6;cursor:default}
 .ach-bpf button:focus-visible,.ach-bpf-input:focus-visible{outline:2px solid #0f5c9c;outline-offset:2px}
+.ach-bpf.narrow{padding:8px 3px;scrollbar-width:none}
+.ach-bpf.narrow h2,.ach-bpf.narrow .ach-bpf-summary,.ach-bpf.narrow .ach-bpf-name,.ach-bpf.narrow .ach-bpf-note{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ach-bpf.narrow .ach-bpf-stage{padding-left:5px}
+.ach-bpf.narrow .ach-bpf-problems{padding:4px 0;text-align:center;font-size:0}
+.ach-bpf.narrow .ach-bpf-problems::before{content:"!";font-size:18px;font-weight:700}
 .ach-bpf-debug{margin-top:16px;color:#555b63;font:12px Consolas,monospace;overflow-wrap:anywhere}
 `;

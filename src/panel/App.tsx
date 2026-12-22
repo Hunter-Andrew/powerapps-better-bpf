@@ -4,21 +4,28 @@ import type { PanelClient } from "./client";
 import { Field } from "./Field";
 import { styles } from "./styles";
 
+/** Below this many pixels only the stage numbers are drawn. */
+const NARROW = 140;
+
 export function App({ client, host }: { client: PanelClient; host: string }): React.ReactElement {
   const state = React.useSyncExternalStore(client.subscribe, client.getState);
   const { snapshot, status } = state;
   const root = React.useRef<HTMLDivElement>(null);
   const connected = snapshot !== null;
+  const [narrow, setNarrow] = React.useState(false);
   React.useEffect(() => {
     if (!connected || !root.current) return;
     const element = root.current;
-    const observer = new ResizeObserver(() => client.reportWidth(element.offsetWidth));
+    const observer = new ResizeObserver(() => {
+      setNarrow(element.offsetWidth > 0 && element.offsetWidth < NARROW);
+      client.reportWidth(element.offsetWidth);
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, [client, connected]);
   const debug = status === "unreachable" || snapshot?.debug;
   return (
-    <div className="ach-bpf" ref={root}>
+    <div className={narrow ? "ach-bpf narrow" : "ach-bpf"} ref={root}>
       <style>{styles}</style>
       <h2>BPF</h2>
       {snapshot ? (
@@ -79,14 +86,14 @@ function Stages({ snapshot, version, send, onOpenChange }: StagesProps): React.R
         </div>
       )}
       {snapshot.problems.length > 0 && (
-        <div className="ach-bpf-problems" role="alert">
+        <div className="ach-bpf-problems" role="alert" title={snapshot.problems.join("\n")}>
           {snapshot.problems.map((p) => (
             <p key={p}>{p}</p>
           ))}
         </div>
       )}
       {snapshot.message && open?.index !== position - 1 && (
-        <div className="ach-bpf-problems" role="alert">
+        <div className="ach-bpf-problems" role="alert" title={snapshot.message}>
           <p>{snapshot.message}</p>
         </div>
       )}
@@ -127,7 +134,7 @@ function Stage({ stage, snapshot, version, open, toggle, send }: StageProps): Re
   const state = stage.complete ? "Completed" : stage.state === "past" ? "Incomplete" : "";
   return (
     <li className={`ach-bpf-stage ${stage.state}`} aria-current={current ? "step" : undefined}>
-      <button type="button" className="ach-bpf-head" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={toggle}>
+      <button type="button" className="ach-bpf-head" title={stage.name} aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={toggle}>
         <span
           className={stage.complete ? "ach-bpf-mark done" : "ach-bpf-mark"}
           role="img"
@@ -169,6 +176,11 @@ function Stage({ stage, snapshot, version, open, toggle, send }: StageProps): Re
                 </button>
               )}
             </div>
+          )}
+          {current && actions.reactivate && (
+            <button type="button" className="ach-bpf-button" disabled={busy} onClick={() => send({ kind: "reactivate" })}>
+              Reactivate
+            </button>
           )}
           {stage.canSetActive && (
             <button

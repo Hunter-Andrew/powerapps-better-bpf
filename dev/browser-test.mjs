@@ -212,8 +212,17 @@ const tests = {
       await t.page.evaluate(() => history.replaceState(null, "", "?pagetype=entityrecord&etn=ach_bpftest&id=aaaaaaaa-0000-4000-8000-000000000001"));
       await new Promise((r) => setTimeout(r, 2200));
       assert.equal(await t.page.locator("#panel iframe").count(), 1, `${how}: stays while on the record`);
+      if (how === "context") {
+        // Leaving while the panel is still being created must not leave one behind.
+        const u = await openPage(host, "slowpane=2500");
+        await u.page.evaluate(() => fake.leave());
+        await new Promise((r) => setTimeout(r, 3200));
+        assert.equal(await u.page.locator("#panel iframe").count(), 0, "no panel after leaving early");
+      }
+      const left = Date.now();
       await t.page.evaluate((h) => fake.leave(h), how);
       await until(async () => (await t.page.locator("#panel iframe").count()) === 0, `${how}: panel removed`);
+      if (how !== "script stops") assert.ok(Date.now() - left < 700, `${how}: took ${Date.now() - left} ms`);
       assert.equal(await t.page.evaluate(() => Xrm.App.sidePanes.getPane("ach_bpfpanel")), undefined);
     }));
   },
@@ -250,7 +259,10 @@ const tests = {
     assert.equal(await saved(), null, "sizing it ourselves saves nothing");
 
     // Collapsing the pane, passing through smaller widths, is not a resize.
-    for (const w of [250, 100, 1, 150, 260, 300]) { await drag(w); await new Promise((r) => setTimeout(r, w === 1 ? 1000 : 60)); }
+    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 0));
+    for (const w of [250, 100, 48]) { await drag(w); await new Promise((r) => setTimeout(r, w === 48 ? 1000 : 60)); }
+    await t.page.evaluate(() => (Xrm.App.sidePanes.state = 1));
+    for (const w of [100, 1, 150, 260, 300]) { await drag(w); await new Promise((r) => setTimeout(r, w === 1 ? 1000 : 60)); }
     await settle();
     assert.equal(await saved(), null, "collapsing the pane saves nothing");
     // Neither is a change caused by the browser window.
@@ -269,6 +281,16 @@ const tests = {
     await u.summary("Stage 1 of 4"); await width(u, 340);
     await u.open("Intake"); await width(u, 520); await settle();
     assert.deepEqual(await saved(), { open: 520, collapsed: 340 }, "no drift");
+
+    // Down to the numbers alone. Opening a stage still gives its fields room.
+    await t.open("Manager review"); await width(t, 340); await settle();
+    await drag(50); await settle();
+    assert.equal((await saved()).collapsed, 50);
+    const list = t.panel.locator(".ach-bpf");
+    assert.ok(await list.evaluate((e) => e.scrollWidth <= e.clientWidth), "nothing is cut off");
+    if (shots) await t.page.screenshot({ path: `${shots}/${host}-50px.png` });
+    await t.panel.locator(".ach-bpf-mark").nth(1).click(); await width(t, 520);
+    await t.open("Manager review"); await width(t, 50);
   },
 
   async "finish and reopen"(host) {
@@ -303,6 +325,29 @@ const tests = {
     assert.deepEqual([update.statecode, update.statuscode], [1, 2]);
     await t.open("Close out");
     assert.equal(await t.button("Set as active stage").count(), 0);
+
+    // Reactivate from the panel.
+    await t.page.evaluate(() => (fake.failNextUpdate = true));
+    await t.button("Reactivate").click();
+    await t.alert(/Simulated update failure/);
+    await t.button("Reactivate").click();
+    await t.summary("Stage 2 of 2");
+    const back = await t.page.evaluate(() => fake.lastUpdate.data);
+    assert.deepEqual([back.statecode, back.ach_completedon], [0, null]);
+
+    // Activate from the command bar, whether or not the form keeps its type up to date.
+    for (const stale of [undefined, false, true]) {
+      await t.open("Close out"); await t.button("Finish").click();
+      await t.summary("Complete (read-only)");
+      await t.page.evaluate((s) => { fake.staleFormType = s; return fake.activate("AAAAAAAA-0000-4000-8000-000000000001"); }, stale);
+      await t.summary("Stage 2 of 2");
+      await t.page.evaluate(() => (fake.staleFormType = undefined));
+    }
+    assert.notEqual(await t.value("completedon"), null, "reactivating writes nothing by itself");
+    await t.page.getByRole("button", { name: "Save", exact: true }).click();
+    await until(async () => (await t.value("completedon")) === null, "the next save clears the old completion");
+    await t.open("Close out"); await t.button("Finish").click();
+    await t.summary("Complete (read-only)");
 
     for (const [status, reason] of [["99", /99 does not exist/], ["1", /not an inactive status/]]) {
       const u = await openPage(host, `finish=${status}`);
