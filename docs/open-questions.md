@@ -77,8 +77,8 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 39 | Which status reason, when a table has several? | Finish: `finish.statusReason` in the config. Reactivate: the user picks from the active ones, starting at the table's default; no list if there is only one. Microsoft documents no way to open its own Activate dialog from a script. |
 | 40 | 50px panel. Replaces 38. | Power Apps does not allow it. Instead, a side bar the user collapses stays collapsed on later records, and its button shows the stage number. |
 | 41 | Reactivate's status reason list, and the stage badge. Changes 39 and 40. | The list appears in a pop-up after clicking Reactivate. No badge. |
-| 42 | Go below Power Apps' minimum width by overriding its page styling. Changes 40. | Yes, if it falls back to the normal width when an update breaks it. Built in `src/form/narrow.ts`, not yet tried in Power Apps. **On hold** until 43 is decided. |
-| 43 | Side panes do not work in the mobile app (Microsoft documents this, and the owner saw the error). Put the BPF on the form instead? | **Open.** |
+| 42 | Go below Power Apps' minimum side pane width by overriding its page styling. | Dropped: see 43. The code is in git history (`src/form/narrow.ts`). |
+| 43 | Side panes do not work in the mobile app. Put the BPF on the form instead? **Replaces the side pane everywhere, so also 34 to 36, 38 and 40.** | Yes, on the form everywhere, added to each form tab that needs it. On desktop it should stay in view while the form scrolls; if Power Apps prevents that, it scrolls with the form. Most people use desktop. Mobile must work, but needs neither pinning nor a side-by-side layout. |
 
 ## Terminology and primary entity (owner, round 2)
 

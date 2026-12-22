@@ -78,7 +78,7 @@ async function pack({ name, title, webResources, control }) {
   <DisplayName>${w.title}</DisplayName>
   <WebResourceType>${TYPE[w.name.split(".").pop()]}</WebResourceType>
   <IntroducedVersion>${VERSION}</IntroducedVersion>
-  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsEnabledForMobileClient>1</IsEnabledForMobileClient>
   <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
   <IsCustomizable>1</IsCustomizable>
   <CanBeDeleted>1</CanBeDeleted>
@@ -131,7 +131,6 @@ await pack({
   control: true,
   webResources: [
     { name: "ach_/betterbpf/form.js", title: "Better BPF: form script", content: await built("form.js") },
-    { name: "ach_/betterbpf/panel.html", title: "Better BPF: web page version of the panel", content: await built("panel.html") },
   ],
 });
 await pack({

@@ -33,16 +33,52 @@
     "AAAAAAAA-0000-4000-8000-000000000002": { ...SAMPLE, [P + "name"]: "Second request", [P + "requesttype"]: 3 },
   };
 
-  const fake = { records, failNextSave: false, saveDelay: 50, inactive: new Set(), page: null, saves: 0, lastUpdate: null, form: null, readOnly: false, locked: new Set() };
+  const fake = { records, failNextSave: false, saveDelay: 50, inactive: new Set(), saves: 0, lastUpdate: null, form: null, readOnly: false, locked: new Set() };
   window.fake = fake;
-  const forms = document.getElementById("form");
 
-  function openForm(id) {
+  let Control;
+  window.ComponentFramework = { registerControl: (name, c) => (Control = c) };
+  const pages = [];
+
+  /** A page with two form tabs, the BPF beside the fields on both. `place` is what the platform tells the PCF. */
+  function drawPage(place, dialog) {
+    if (!dialog) fake.leave();
+    const page = document.createElement("div");
+    page.className = dialog ? "page dialog" : "page";
+    page.innerHTML = `<div class="tabs"><button>General</button> <button>More</button></div><div class="scroll">
+      <div class="tab"><div class="column"><div class="section fields"></div></div><div class="column bpf"><div class="section"><div class="host"></div></div></div></div>
+      <div class="tab" hidden><div class="column bpf"><div class="section"><div class="host"></div></div></div><div class="column"><div class="section" style="height:1500px"></div></div></div></div>`;
+    const controls = [];
+    const tabs = [...page.querySelectorAll(".tab")];
+    const show = (n) => {
+      tabs.forEach((t, i) => (t.hidden = i !== n));
+      if (controls[n]) return; // Controls on other tabs are only created when first shown.
+      const control = (controls[n] = new Control());
+      const info = { parameters: { stage: { raw: null } }, mode: { trackContainerResize() {}, ...(!params.has("nocontext") && { contextInfo: place }) } };
+      control.init(info, () => {}, {}, tabs[n].querySelector(".host"));
+      control.updateView(info);
+    };
+    page.querySelectorAll(".tabs button").forEach((b, i) => (b.onclick = () => show(i)));
+    page.show = show;
+    const remove = page.remove.bind(page);
+    page.remove = () => { controls.forEach((c) => c.destroy()); remove(); };
+    document.querySelector("main").append(page);
+    pages.push(page);
+    return page;
+  }
+
+  function openForm(id, { dialog = false, reuse = false } = {}) {
     let recordId = id;
     const stored = { ...(id ? records[id] : {}) };
     const attributes = {};
     const saveHandlers = new Set();
     const loadHandlers = new Set();
+    // Power Apps may keep the page and its controls when moving between records of a table.
+    const place = reuse ? pages.at(-1).place : {};
+    Object.assign(place, { entityTypeName: ENTITY, entityId: id ?? undefined });
+    const page = reuse ? pages.at(-1) : drawPage(place, dialog);
+    page.place = place;
+    const forms = page.querySelector(".fields");
     forms.replaceChildren();
 
     for (const [name, [type, text, info]] of Object.entries(COLUMNS)) {
@@ -120,7 +156,7 @@
           recordId ??= `BBBBBBBB-0000-4000-8000-${String(Date.now()).slice(-12).padStart(12, "0")}`;
           for (const [name, a] of Object.entries(attributes)) stored[name] = a.getValue();
           records[recordId] = { ...records[recordId], ...stored };
-          fake.page = { pageType: "entityrecord", entityName: ENTITY, entityId: recordId };
+          if (!params.has("stale")) place.entityId = recordId;
         },
         addOnLoad: (h) => loadHandlers.add(h),
         removeOnLoad: (h) => loadHandlers.delete(h),
@@ -137,61 +173,22 @@
       },
     };
     fake.form = form;
-    fake.page = { pageType: "entityrecord", entityName: ENTITY, ...(id && { entityId: id }) };
-    const options = { debug: params.has("debug"), ...(params.get("host") === "pcf" && { customPage: "fake_page" }) };
-    return ach.BetterBPF.onLoad({ getFormContext: () => form }, options);
+    if (!reuse) page.show(0);
+    const start = () => ach.BetterBPF.onLoad({ getFormContext: () => form }, { debug: params.has("debug") });
+    if (params.has("noscript")) return;
+    // The form's scripts and its controls start in no particular order.
+    if (params.has("late")) setTimeout(start, 700);
+    else start();
   }
 
   fake.open = openForm;
   // The command bar's Activate: refreshes the form's data without loading the form again.
   fake.activate = async (id) => { fake.inactive.delete(id); await fake.form.data.refresh(); };
-  // Real Power Apps does not say what a form left behind reports, so each possibility can be tried.
-  fake.leave = (how = "context") => {
-    forms.replaceChildren();
-    if (how === "context") fake.page = { pageType: "entitylist", entityName: ENTITY };
-    if (how === "list address") history.pushState(null, "", `?pagetype=entitylist&etn=${ENTITY}`);
-    if (how === "other record address") history.pushState(null, "", "?pagetype=entityrecord&etn=systemuser&id=DDDDDDDD-0000-4000-8000-000000000001");
-    if (how === "form throws") fake.form.data.entity.getId = () => { throw new Error("Form is gone."); };
-    if (how === "script stops") for (let i = setTimeout(() => 0); i > 0; i--) clearInterval(i);
-  };
-
-  const paneHost = document.getElementById("panel");
-  let panel = null;
-  let collapsed = false;
-  // What dragging the app's own edge does. The app never goes below its minimum.
-  fake.dragEdge = (w) => { paneHost.style.width = `${Math.max(300, w)}px`; };
+  // The platform removes the page. It does not tell the form script.
+  fake.leave = () => { pages.pop()?.remove(); };
 
   window.Xrm = {
-    App: { sidePanes: {
-      // Collapsed, the app shows only the strip of buttons.
-      get state() { return collapsed ? 0 : 1; },
-      set state(s) { collapsed = s === 0; paneHost.style.minWidth = paneHost.style.maxWidth = collapsed ? "0" : ""; },
-      getPane: () => panel ?? undefined,
-      getSelectedPane: () => panel ?? undefined,
-      async createPane(options) {
-        await new Promise((r) => setTimeout(r, Number(params.get("slowpane") ?? 0)));
-        fake.paneOptions = options;
-        const frame = document.createElement("iframe");
-        frame.title = options.title;
-        paneHost.replaceChildren(frame);
-        const size = (w) => (paneHost.style.width = `${w}px`);
-        size(options.width);
-        Xrm.App.sidePanes.state = 1;
-        panel = {
-          paneId: options.paneId,
-          get width() { return parseInt(paneHost.style.width); },
-          set width(w) { size(w); },
-          async navigate(page) {
-            fake.navigated = page;
-            frame.src = page.pageType === "custom" ? `/dev/pcf.html?recordId=${page.recordId}` : `/build/panel.html?data=${page.data}`;
-          },
-          close() { paneHost.replaceChildren(); panel = null; },
-        };
-        return panel;
-      },
-    } },
     Utility: {
-      getPageContext: () => ({ input: fake.page }),
       getGlobalContext: () => ({ getClientUrl: () => location.origin }),
       lookupObjects: async (o) => { fake.lookupOptions = o; return [{ id: "{CCCCCCCC-0000-4000-8000-000000000001}", name: "Sample person", entityType: o.entityTypes[0] }]; },
     },

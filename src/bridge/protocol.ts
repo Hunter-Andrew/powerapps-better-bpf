@@ -62,10 +62,5 @@ export type Command =
   | { kind: "reactivate"; statusReason: number | null };
 
 export type FormMessage = { type: "snapshot"; snapshot: Snapshot } | { type: "ping" } | { type: "closed" };
-export type PanelMessage = { type: "hello" } | { type: "command"; command: Command }
-  /** Whether a stage is open, so the side pane can be sized to fit. */
-  | { type: "layout"; stageOpen: boolean }
-  /** How wide the panel's content is, sent when it changes. */
-  | { type: "width"; width: number }
-  /** The user is dragging the panel's edge: how much wider than when they started. */
-  | { type: "resize"; by: number; done: boolean };
+/** Sent by every panel of the form: there is one on each form tab the BPF is placed on. */
+export type PanelMessage = { type: "hello" } | { type: "alive" } | { type: "command"; command: Command };

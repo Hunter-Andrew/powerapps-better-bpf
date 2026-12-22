@@ -53,7 +53,15 @@ assert.ok(state.reasons.includes(JSON.parse(config).finish.statusReason), "the c
 const used = new Set(config.match(/ach_[a-z]+/g).filter((n) => n !== "ach_bpftest"));
 const onForm = [...state.form.matchAll(/datafieldname="([^"]+)"/g)].map((m) => m[1]);
 assert.deepEqual([...used].filter((n) => !onForm.includes(n)), [], "every configured column is on the form");
-assert.equal(new Set(onForm).size, onForm.length);
+const ids = [...state.form.matchAll(/<control id="([^"]+)"/g)].map((m) => m[1]);
+assert.equal(new Set(ids).size, ids.length, "control IDs are unique");
+assert.deepEqual(ids.filter((n) => /^ach_activestage\d$/.test(n)).length, 2, "a panel on each of two tabs");
+const uniqueIds = [...state.form.matchAll(/uniqueid="([^"]+)"/g)].map((m) => m[1]);
+assert.deepEqual([...state.form.matchAll(/forControl="([^"]+)"/g)].map((m) => m[1]).sort(), uniqueIds.sort());
+const manifest = await readFile(new URL("../build/solutions/BetterBPF/Controls/ach_ach.BPFPanel/ControlManifest.xml", import.meta.url), "utf8");
+assert.match(manifest, /property name="stage"[^>]*usage="bound"/);
+assert.equal((state.form.match(/name="ach_ach\.BPFPanel"><parameters><stage>ach_activestage<\/stage>/g) ?? []).length, 6, "for browser, phone and tablet");
+assert.deepEqual([...state.form.matchAll(/<column width="(\d+)%"/g)].map((m) => m[1]), ["70", "30", "30", "70"]);
 assert.ok(!state.form.includes("classid=\"{undefined}\""));
 assert.equal((state.form.match(/<Library /g) ?? []).length, 2);
 assert.match(state.form, /<Handler functionName="ach\.BetterBPF\.onLoad" libraryName="ach_\/betterbpf\/form\.js"[^>]*passExecutionContext="true"/);

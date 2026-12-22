@@ -29,11 +29,12 @@ All stage names, fields and values in this document and the mockup are examples.
 
 ## 2. Requirements
 
-### Panell
-- R1. A right-hand side panel (`Xrm.App.sidePanes`) that stays visible while scrolling and switching form tabs. The form header cannot host this. No DOM or CSS hacks against the host app.
+### Panel
+- R1. A PCF on the form, placed on the Active Stage column of each form tab that needs it, ideally in a column of its own. Beside the fields, it stays in view while the form scrolls. It styles only its own elements, never the host app; if the page prevents pinning, it scrolls with the form. Not a side pane (`Xrm.App.sidePanes`): Power Apps blocks those in the mobile app.
+- R1a. With no room beside the fields, as on a phone, it is one line showing the current stage, which opens to the full list. It must work in the mobile app.
 - R2. Vertical list of three parts: past stages from the traversed path, the current stage, and future stages worked out from the branching rules and current values. Show "Stage X of Y", where Y counts all three.
 - R3. Stages start collapsed. Clicking opens or closes one; one open at a time.
-- R4. The panel updates or closes correctly when the user changes record, table or page. Never show one record's BPF against another.
+- R4. The panel updates correctly when the user changes record, table or page. Never show one record's BPF against another.
 
 ### Fields in stages
 - R5. An open stage shows its fields with current values, **editable in the panel**.
@@ -80,7 +81,7 @@ Open current stage:
     [ <- Back ]  [        Next stage ->     ]
 ```
 
-Accent `#0f5c9c`, required/error `#b10e1c`, Segoe UI, panel 300px wide with all stages collapsed and 400px with one open, until the user drags either to a width of their own. Use Fluent UI if it fits. Keyboard accessible.
+Accent `#0f5c9c`, required/error `#b10e1c`, Segoe UI. The form's layout sets the width. Use Fluent UI if it fits. Keyboard accessible.
 
 Where the mockup differs, this spec wins:
 - It has no Finish button.
@@ -91,9 +92,9 @@ Where the mockup differs, this spec wins:
 
 | Part | Plan |
 |---|---|
-| Panel UI | PCF control (TypeScript + React) in a custom page in the side panel. Confirm hosting in the spike. Use a plain HTML web resource only if the spike shows a reason and the owner agrees. |
-| Form script | TypeScript form library. Opens the panel, reads the config, reads and writes form values, runs Next, Back and Finish. |
-| Bridge | Small typed message interface between form script and panel. The form script runs the rules and sends the panel a finished view to draw, so the logic exists in one place. |
+| Panel UI | PCF control (TypeScript + React) on the form, bound to the Active Stage column, which it never writes. |
+| Form script | TypeScript form library. Reads the config, reads and writes form values, runs Next, Back and Finish. |
+| Bridge | The form script lists its form on the app's window, where the PCF finds it by table and row ID. The PCF gets those from `context.mode.contextInfo`, which Microsoft does not document. Then a small typed message interface between form script and panel. The form script runs the rules and sends the panel a finished view to draw, so the logic exists in one place. |
 | Config | Script web resource generated from JSON, added to the form as a library. |
 | Data | Four columns on each primary entity. No new tables. |
 | Packaging | Solution-based, deployable with `pac` CLI. |
@@ -177,13 +178,13 @@ Example source:
 
 ## 7. Spike first (biggest risk)
 
-A side panel is not handed the form's `formContext`. With throwaway code in dev, prove:
+A PCF is not handed the form's `formContext`. With throwaway code in dev, prove:
 
-1. The form script opens the panel and they exchange messages (`BroadcastChannel` is one idea; it is not a documented Power Apps pattern, so compare alternatives).
+1. The PCF finds its form's script and they exchange messages (`BroadcastChannel` is one idea; it is not a documented Power Apps pattern, so compare alternatives).
 2. Edits in either place update the other before save.
 3. It works after changing tabs, moving to another record, on new unsaved records, and with two browser tabs open (no cross-talk).
 4. Lookups, choices and dates can be edited from the panel in an acceptable, supported way.
-5. A PCF in a custom page is a workable host.
+5. The PCF stays in view while the form scrolls, and works in the mobile app.
 
 If any fail, stop and present options.
 
@@ -199,7 +200,7 @@ If any fail, stop and present options.
 
 ## 9. Out of scope unless the owner says otherwise
 
-Plug-ins or server enforcement, configuration tables, admin UI, stage history and duration reports, parallel stages, multi-table processes, approval routing and notifications, mobile and offline, migrating existing BPF instances.
+Plug-ins or server enforcement, configuration tables, admin UI, stage history and duration reports, parallel stages, multi-table processes, approval routing and notifications, offline use, migrating existing BPF instances.
 
 ## 10. Open questions
 

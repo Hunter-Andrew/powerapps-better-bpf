@@ -5,6 +5,8 @@
   const SOLUTION = "BetterBPFTest";
   const LIBRARIES = ["ach_/betterbpf/test.config.js", "ach_/betterbpf/form.js"];
   const HANDLER = { fn: "ach.BetterBPF.onLoad", library: "ach_/betterbpf/form.js" };
+  const PANEL = "ach_ach.BPFPanel";
+  const STAGE = "ach_activestage";
   const T = "Microsoft.Dynamics.CRM.";
   let language = 1033;
 
@@ -103,7 +105,45 @@
     Lookup: attribute("Lookup", "ach_Requester", "Requester"),
   });
 
-  /** Adds a section with every column, the script libraries and the OnLoad handler to the form. */
+  /** Beside the fields on the first form tab, on the right, and on a second form tab, on the left. */
+  function addPanels({ form, sections, add, child, id }) {
+    const labels = (parent, value) => add(add(parent, "labels"), "label", { description: value, languagecode: language });
+    const section = (column, name, text) => {
+      const element = add(add(column, "sections"), "section", { name, showlabel: text ? "true" : "false", showbar: "false", id: id(), IsUserDefined: "0", layout: "varwidth", columns: "1" });
+      labels(element, text || "BPF");
+      return add(element, "rows");
+    };
+    const field = (rows, name, controlId, type, text) => {
+      const cell = add(add(rows, "row"), "cell", { id: id(), showlabel: text ? "true" : "false" });
+      labels(cell, text || "BPF");
+      return add(cell, "control", { id: controlId, classid: `{${CONTROL[type]}}`, datafieldname: name, disabled: "false" });
+    };
+    const panel = (column, n) => {
+      const control = field(section(column, `ach_bpf_panel_${n}`), STAGE, `${STAGE}${n}`, "String");
+      const uniqueid = id();
+      control.setAttribute("uniqueid", uniqueid);
+      const description = add(child("controlDescriptions"), "controlDescription", { forControl: uniqueid });
+      const setting = (attributes, name) => (add(add(add(description, "customControl", attributes), "parameters"), name).textContent = STAGE);
+      setting({ id: `{${CONTROL.String}}` }, "datafieldname");
+      // Browser, phone and tablet.
+      for (const formFactor of ["0", "1", "2"]) setting({ formFactor, name: PANEL }, "stage");
+    };
+    if (form.querySelector('section[name="ach_bpf_panel_1"]')) return;
+
+    const columns = sections.parentElement.parentElement;
+    for (const column of columns.children) column.setAttribute("width", `${Math.round(parseFloat(column.getAttribute("width")) * 0.7)}%`);
+    panel(add(columns, "column", { width: "30%" }), 1);
+
+    const tab = add(form.querySelector("tabs"), "tab", { name: "ach_bpf_tab_2", id: id(), IsUserDefined: "0", showlabel: "true", expanded: "true", verticallayout: "true" });
+    labels(tab, "Second Tab");
+    const second = add(tab, "columns");
+    panel(add(second, "column", { width: "30%" }), 2);
+    const rows = section(add(second, "column", { width: "70%" }), "ach_bpf_more", "More Fields");
+    field(rows, "ach_description", "ach_description1", "String", "Description");
+    field(rows, "ach_justification", "ach_justification1", "Memo", "Justification");
+  }
+
+  /** Adds the BPF Panel to two form tabs, a section with every column, the script libraries and the OnLoad handler. */
   function editForm(xml) {
     const doc = new DOMParser().parseFromString(xml, "text/xml");
     if (doc.querySelector("parsererror")) throw new Error("The form definition could not be read.");
@@ -135,6 +175,8 @@
       }
     }
 
+    addPanels({ form, sections, add, child, id });
+
     const libraries = child("formLibraries");
     for (const name of LIBRARIES)
       if (![...libraries.children].some((l) => l.getAttribute("name") === name)) add(libraries, "Library", { name, libraryUniqueId: id() });
@@ -142,8 +184,8 @@
     const onload = [...events.children].find((e) => e.getAttribute("name") === "onload") ?? add(events, "event", { name: "onload", application: "false", active: "false" });
     const handlers = [...onload.children].find((c) => c.tagName === "Handlers") ?? add(onload, "Handlers");
     const handler = [...handlers.children].find((h) => h.getAttribute("functionName") === HANDLER.fn);
-    // Earlier versions of this page turned on the connection details.
-    if (handler?.getAttribute("parameters") === '{"debug": true}') handler.setAttribute("parameters", "");
+    // Left over from testing earlier versions.
+    if (/"customPage"|^\{"debug": true\}$/.test(handler?.getAttribute("parameters") ?? "")) handler.setAttribute("parameters", "");
     if (!handler)
       add(handlers, "Handler", { functionName: HANDLER.fn, libraryName: HANDLER.library, handlerUniqueId: id(), enabled: "true", parameters: "", passExecutionContext: "true" });
     return new XMLSerializer().serializeToString(doc);

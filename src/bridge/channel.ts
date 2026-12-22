@@ -1,6 +1,6 @@
 import type { FormMessage, PanelMessage } from "./protocol";
 
-/** One end of the link between a form and its panel. */
+/** One end of the link between a form and its panels. */
 export interface Link<Out, In> {
   send(message: Out): void;
   close(): void;
@@ -17,7 +17,7 @@ interface Envelope {
 }
 
 /**
- * Links form and panel over a BroadcastChannel named after the session, a new random
+ * Links a form and its panels over a BroadcastChannel named after the session, a new random
  * GUID for every form load. Two browser tabs never share one, so nothing crosses over.
  * Both ends must be on the same web origin.
  */

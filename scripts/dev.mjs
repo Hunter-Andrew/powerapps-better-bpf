@@ -1,4 +1,4 @@
-// Builds everything and serves the fake form. Add ?host=pcf to the address to use the PCF build.
+// Builds everything and serves the fake form.
 import { execSync } from "node:child_process";
 import { root } from "./load-core.mjs";
 import { serve } from "./serve.mjs";

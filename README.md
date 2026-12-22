@@ -1,7 +1,7 @@
 # Better BPF
 
 A configurable replacement for business process flows (BPF) in Power Apps
-model-driven apps: a side panel showing the stages a record has been through, where it is
+model-driven apps: a panel on the form showing the stages a record has been through, where it is
 now, and the path ahead, which updates as its values change.
 
 - **Generic.** Tables, columns, stages, fields and conditions come from a config
@@ -13,9 +13,9 @@ now, and the path ahead, which updates as its values change.
   finish records without any check. An app that needs a rule that cannot be skipped
   must add its own server logic.
 
-**Status: first build, not yet tested in Power Apps.** The rules engine, form script and
-panel work together against a fake form. The next step is the spike in a real
-environment: [docs/spike-test.md](docs/spike-test.md).
+**Status: spike.** The rules, saving and stage moves work in Power Apps. The panel has since
+moved from a side pane onto the form, so that it works in the mobile app. That version has only
+run against a fake form. The next step is testing it in a real environment: [docs/spike-test.md](docs/spike-test.md).
 
 | Document | Contents |
 |---|---|
@@ -32,7 +32,7 @@ Where the mockup and the spec disagree, the spec wins.
 | Folder | Contents |
 |---|---|
 | `src/core` | Rules, config validation, path and stage moves. No Power Apps code |
-| `src/form` | Form script: runs the BPF, reads and writes the form, opens the panel |
+| `src/form` | Form script: runs the BPF, reads and writes the form |
 | `src/panel` | The panel UI (React). Draws what the form script sends; holds no BPF logic |
 | `src/bridge` | Messages between the two |
 | `BPFPanel` | The PCF, a thin host around `src/panel` |
@@ -42,7 +42,7 @@ Where the mockup and the spec disagree, the spec wins.
 
 ```
 npm ci
-npm run dev                # fake form at http://127.0.0.1:8123/dev/index.html (?host=pcf for the PCF)
+npm run dev                # fake form at http://127.0.0.1:8123/dev/index.html 
 npm test                   # rules, config and stage moves
 npm run build:all          # solution zips in dist/ (needs the Power Platform CLI, pac)
 npm run test:browser       # form script and panel together in Chromium (needs Playwright; run build:all first)

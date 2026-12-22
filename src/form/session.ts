@@ -17,7 +17,6 @@ import {
 import type { BPFConfig, ReadField, StageConfig } from "../core/types";
 import { getAttribute, inputType, isLocked, label, options, pickLookup, readFieldValue, readWireValue, writeWireValue } from "./fields";
 import { inactiveStateFor, readStatusReasons, type StatusReasons } from "./status";
-import type { PanelWidth } from "./width";
 
 const FORM_CREATE = 1;
 const FORM_EDITABLE = 2;
@@ -26,6 +25,7 @@ const FORM_INACTIVE = 4;
 
 const POLL_MS = 500;
 const PING_MS = 2000;
+const UNWATCHED_MS = 10_000;
 const STATE_CHECK_MS = 3000;
 
 function messageOf(error: unknown): string {
@@ -33,7 +33,7 @@ function messageOf(error: unknown): string {
   return typeof message === "string" && message ? message : String(error);
 }
 
-/** Runs the BPF for one load of one form, and serves its panel. */
+/** Runs the BPF for one load of one form, and serves its panels. */
 export class FormSession {
   private readonly link: FormLink;
   private readonly timers: ReturnType<typeof setInterval>[] = [];
@@ -46,6 +46,7 @@ export class FormSession {
   private readonly fieldErrors = new Map<string, string>();
   private readonly read: ReadField = (column) => readFieldValue(this.form, column);
 
+  private lastHeard = Date.now();
   private lastSent = "";
   private lastSnapshot: Snapshot | null = null;
   private message: string | null = null;
@@ -67,15 +68,13 @@ export class FormSession {
     private readonly configProblems: string[],
     columns: string[],
     private readonly debug: boolean,
-    private readonly width: PanelWidth,
   ) {
     this.link = openFormLink(session);
     this.link.onMessage = (message) => {
-      if (message.type === "hello") this.publish(true);
-      else if (message.type === "layout") width.show(message.stageOpen);
-      else if (message.type === "width") width.measured(message.width);
-      else if (message.type === "resize") width.resize(message.by, message.done);
-      else void this.run(message.command);
+      const resumed = this.isUnwatched();
+      this.lastHeard = Date.now();
+      if (message.type === "command") void this.run(message.command);
+      else if (message.type === "hello" || resumed) this.publish(true);
     };
     for (const column of columns) {
       const attribute = getAttribute(form, column);
@@ -87,20 +86,24 @@ export class FormSession {
     this.lastFormType = form.ui.getFormType();
     if (this.lastFormType === FORM_INACTIVE || (config && getAttribute(form, config.columns.completedOn)?.getValue())) void this.readState();
     // Catches what raises no event: values set by other scripts, locked fields, saves, business rules.
-    this.timers.push(setInterval(() => this.publish(), POLL_MS));
-    this.timers.push(setInterval(() => this.link.send({ type: "ping" }), PING_MS));
+    this.timers.push(setInterval(() => (!this.isUnwatched() || this.restoreSubmitModes) && this.publish(), POLL_MS));
+    this.timers.push(setInterval(() => !this.isUnwatched() && this.link.send({ type: "ping" }), PING_MS));
     if (config?.finish?.deactivate) void this.checkStatusReason();
     this.publish(true);
   }
 
   dispose(): void {
     this.timers.forEach(clearInterval);
-    this.width.dispose();
     this.watched.forEach((a) => a.removeOnChange(this.refresh));
     this.form.data.entity.removeOnSave(this.onSave);
     this.form.data.removeOnLoad?.(this.onDataLoad);
     this.link.send({ type: "closed" });
     this.link.close();
+  }
+
+  /** No panel is on show: the user has left the form, or is on a form tab without one. */
+  private isUnwatched(): boolean {
+    return Date.now() - this.lastHeard > UNWATCHED_MS;
   }
 
   // --- What the panel shows ---

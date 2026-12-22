@@ -1,96 +1,53 @@
 import * as React from "react";
 import type { Command, Snapshot, StageView } from "../bridge/protocol";
-import type { PanelClient } from "./client";
+import type { PanelClient, PanelState } from "./client";
 import { Field } from "./Field";
+import { pin } from "./pin";
 import { styles } from "./styles";
 
-/** Below this many pixels only the stage numbers are drawn. */
-const NARROW = 140;
+const nothing: PanelState = { status: "connecting", snapshot: null, version: 0 };
+const never = () => () => undefined;
 
-export function App({ client, host }: { client: PanelClient; host: string }): React.ReactElement {
-  const state = React.useSyncExternalStore(client.subscribe, client.getState);
+interface AppProps {
+  /** Null until the form's script is found. */
+  client: PanelClient | null;
+  /** Set when looking for the script has taken too long: what the panel knows, for whoever has to fix it. */
+  details: string;
+}
+
+export function App({ client, details }: AppProps): React.ReactElement {
+  const state = React.useSyncExternalStore(client?.subscribe ?? never, client?.getState ?? (() => nothing));
   const { snapshot, status } = state;
+  const slot = React.useRef<HTMLDivElement>(null);
   const root = React.useRef<HTMLDivElement>(null);
-  const connected = snapshot !== null;
-  const [width, setWidth] = React.useState(0);
-  const narrow = width > 0 && width < NARROW;
-  React.useEffect(() => {
-    if (!connected || !root.current) return;
-    const element = root.current;
-    const observer = new ResizeObserver(() => {
-      setWidth(element.offsetWidth);
-      client.reportWidth(element.offsetWidth);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [client, connected]);
-  const debug = status === "unreachable" || snapshot?.debug;
+  const [sideBySide, setSideBySide] = React.useState(true);
+  React.useLayoutEffect(() => pin(slot.current as HTMLElement, root.current as HTMLElement, setSideBySide), []);
+
+  const problem = details
+    ? "The BPF has not started on this form. Its On Load handler may be missing or have failed. Send the details below to your administrator."
+    : status === "unreachable" && "The panel cannot reach the form. Refresh the page. If this keeps happening, send the details below to your administrator.";
   return (
-    <div className="ach-bpf-panel" data-ach-bpf-session={client.session}>
-      <div className={narrow ? "ach-bpf narrow" : "ach-bpf"} ref={root}>
+    <div ref={slot}>
+      <div className="ach-bpf" ref={root} role="region" aria-label="BPF">
         <style>{styles}</style>
-        <h2>BPF</h2>
-        {snapshot ? (
-          <Stages snapshot={snapshot} version={state.version} send={client.send} onOpenChange={client.setStageOpen} />
+        {snapshot && client ? (
+          <Stages snapshot={snapshot} version={state.version} send={client.send} compact={!sideBySide} />
         ) : (
-          <p className="ach-bpf-summary" role="status">
-            {status === "connecting" && "Loading…"}
-            {status === "closed" && "No record is open."}
-            {status === "unreachable" && "The panel cannot reach the form. Refresh the page. If this keeps happening, send the details below to your administrator."}
-          </p>
+          <>
+            <h2>BPF</h2>
+            <p className="ach-bpf-summary" role="status">
+              {problem || (status === "closed" ? "This record is no longer open." : "Loading…")}
+            </p>
+          </>
         )}
-        {debug && (
+        {(problem || snapshot?.debug) && (
           <div className="ach-bpf-debug">
-            host: {host}
-            <br />
-            origin: {location.origin}
-            <br />
-            framed: {String(window !== window.parent)}
-            <br />
-            session: {client.session}
-            <br />
-            status: {status}
+            {`session: ${client?.session ?? "none"}\nstatus: ${status}\nside by side: ${sideBySide}\n`}
+            {details}
           </div>
         )}
       </div>
-      {connected && <Handle width={width} resize={client.resize} />}
     </div>
-  );
-}
-
-const KEY_STEP = 20;
-
-/** The panel's left edge. Unlike the app's own edge, it can go below the app's minimum width. */
-function Handle({ width, resize }: { width: number; resize(by: number, done: boolean): void }): React.ReactElement {
-  const start = React.useRef<number | null>(null);
-  // Screen positions, because the panel itself moves while it is dragged.
-  const end = (e: React.PointerEvent) => {
-    if (start.current === null) return;
-    resize(start.current - e.screenX, true);
-    start.current = null;
-  };
-  return (
-    <div
-      className="ach-bpf-handle"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Panel width"
-      aria-valuenow={width}
-      tabIndex={0}
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        start.current = e.screenX;
-      }}
-      onPointerMove={(e) => start.current !== null && resize(start.current - e.screenX, false)}
-      onPointerUp={end}
-      onPointerCancel={end}
-      onKeyDown={(e) => {
-        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-        e.preventDefault();
-        resize(e.key === "ArrowLeft" ? KEY_STEP : -KEY_STEP, true);
-      }}
-    />
   );
 }
 
@@ -98,10 +55,11 @@ interface StagesProps {
   snapshot: Snapshot;
   version: number;
   send(command: Command): void;
-  onOpenChange(open: boolean): void;
+  /** No room beside the form: starts as one line that opens when selected. */
+  compact: boolean;
 }
 
-function Stages({ snapshot, version, send, onOpenChange }: StagesProps): React.ReactElement {
+function Stages({ snapshot, version, send, compact }: StagesProps): React.ReactElement {
   const { stages, position, total, completed } = snapshot;
   const [open, setOpen] = React.useState<{ index: number; key: string } | null>(null);
 
@@ -113,46 +71,60 @@ function Stages({ snapshot, version, send, onOpenChange }: StagesProps): React.R
     setOpen(null);
   }
 
-  // A stage that has dropped out of the path is no longer drawn, so it does not count as open.
-  const anyOpen = stages.some((s) => s.index === open?.index && s.key === open.key);
-  React.useEffect(() => onOpenChange(anyOpen), [anyOpen, onOpenChange]);
+  const [expanded, setExpanded] = React.useState(false);
+  const progress = completed ? "Complete" : `Stage ${position} of ${total}`;
+  const summary = `${progress}${snapshot.readOnly ? " (read-only)" : ""}`;
 
   return (
     <>
-      {total > 0 && (
-        <div className="ach-bpf-summary" role="status">
-          {completed ? "Complete" : `Stage ${position} of ${total}`}
-          {snapshot.readOnly && " (read-only)"}
-        </div>
+      {compact && total > 0 ? (
+        <button type="button" className="ach-bpf-bar" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <span className="ach-bpf-name">
+            <span className="ach-bpf-summary">{summary}</span>
+            <strong>{stages[position - 1]?.name}</strong>
+          </span>
+          <span aria-hidden="true">{expanded ? "▴" : "▾"}</span>
+        </button>
+      ) : (
+        <>
+          <h2>BPF</h2>
+          {total > 0 && (
+            <div className="ach-bpf-summary" role="status">
+              {summary}
+            </div>
+          )}
+        </>
       )}
       {snapshot.problems.length > 0 && (
-        <div className="ach-bpf-problems" role="alert" title={snapshot.problems.join("\n")}>
+        <div className="ach-bpf-problems" role="alert">
           {snapshot.problems.map((p) => (
             <p key={p}>{p}</p>
           ))}
         </div>
       )}
       {snapshot.message && open?.index !== position - 1 && (
-        <div className="ach-bpf-problems" role="alert" title={snapshot.message}>
+        <div className="ach-bpf-problems" role="alert">
           <p>{snapshot.message}</p>
         </div>
       )}
-      <ol>
-        {stages.map((stage) => {
-          const isOpen = open?.index === stage.index && open.key === stage.key;
-          return (
-            <Stage
-              key={`${stage.index}:${stage.key}`}
-              stage={stage}
-              snapshot={snapshot}
-              version={version}
-              open={isOpen}
-              toggle={() => setOpen(isOpen ? null : { index: stage.index, key: stage.key })}
-              send={send}
-            />
-          );
-        })}
-      </ol>
+      {(!compact || expanded) && (
+        <ol>
+          {stages.map((stage) => {
+            const isOpen = open?.index === stage.index && open.key === stage.key;
+            return (
+              <Stage
+                key={`${stage.index}:${stage.key}`}
+                stage={stage}
+                snapshot={snapshot}
+                version={version}
+                open={isOpen}
+                toggle={() => setOpen(isOpen ? null : { index: stage.index, key: stage.key })}
+                send={send}
+              />
+            );
+          })}
+        </ol>
+      )}
     </>
   );
 }
@@ -226,7 +198,7 @@ function Stage({ stage, snapshot, version, open, toggle, send }: StageProps): Re
   const state = stage.complete ? "Completed" : stage.state === "past" ? "Incomplete" : "";
   return (
     <li className={`ach-bpf-stage ${stage.state}`} aria-current={current ? "step" : undefined}>
-      <button type="button" className="ach-bpf-head" title={stage.name} aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={toggle}>
+      <button type="button" className="ach-bpf-head" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={toggle}>
         <span
           className={stage.complete ? "ach-bpf-mark done" : "ach-bpf-mark"}
           role="img"

@@ -42,12 +42,6 @@ export class PanelClient {
 
   send = (command: Command): void => this.link.send({ type: "command", command });
 
-  setStageOpen = (stageOpen: boolean): void => this.link.send({ type: "layout", stageOpen });
-
-  reportWidth = (width: number): void => this.link.send({ type: "width", width });
-
-  resize = (by: number, done: boolean): void => this.link.send({ type: "resize", by, done });
-
   dispose(): void {
     clearInterval(this.timer);
     this.link.close();
@@ -61,6 +55,7 @@ export class PanelClient {
     if (document.visibilityState === "hidden") return;
     this.silentFor += RETRY_MS;
     if (this.state.status !== "connected") this.hello();
+    else this.link.send({ type: "alive" });
     if (this.silentFor >= SILENT_MS && (this.state.status === "connecting" || this.state.status === "connected"))
       this.update({ ...this.state, status: "unreachable", snapshot: null });
   }
