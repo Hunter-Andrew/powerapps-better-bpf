@@ -12,3 +12,4 @@ Read `docs/SPEC.md`, `docs/open-questions.md` and `docs/mockup/` before writing 
 - Invalid config must show an error naming the bad entry. Never silently skip a requirement.
 - Check platform behaviour against Microsoft Learn; the spec's statements about it are untested assumptions.
 - The mockup is a visual reference. Do not run it or copy its code; the spec wins where they differ.
+- Say "primary entity" / "primary record" for the table and row the process runs on. The config setting is `primaryEntityLogicalName`.

@@ -34,9 +34,15 @@ review questions are Claude's suggestions, not the owner's.
 
 | # | Source | Question | Suggested default | Answer |
 |---|---|---|---|---|
-| 21 | Q4 | Is the real record type column a choice or a lookup to another table? | Choice. | |
-| 22 | Q8 | Before the first save, does the displayed first stage follow the values entered (for example record type)? | Yes. It is fixed by the first save, and R16 applies from then on. Opening a new form writes nothing. | |
-| 23 | Q18 | How is the display name stored? | Two text columns: Active Stage (name, for people) and a stage key (hidden, used by the component). Both are written together. After a stage is renamed, a record shows the old name until its next stage move. | |
+| 21 | Q4 | What decides which stages a primary record gets: a choice column on the primary entity, a lookup column on it, or being in a different entity altogether? ("Record type" in the spec was ambiguous.) | A choice column on the primary entity. | |
+| 22 | Q8 | Before the first save, does the displayed first stage follow the values entered (for example a project type column)? | Yes. It is fixed by the first save, and R16 applies from then on. Opening a new form writes nothing. | |
+| 23 | Q18 | How is the display name stored? | Two text columns: Active Stage (name, for people) and a stage key (hidden, used by the component). Both are written together. After a stage is renamed, a record shows the old name until its next stage move. | Yes |
+
+## Terminology and primary entity (owner, round 2)
+
+- **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.
+- The config setting is `primaryEntityLogicalName`, a text value. It replaces `table` in the spec's example.
+- The owner accepts either a setting on the form or automatic detection. Chosen: automatic. The form script reads the entity's logical name from the form (`formContext.data.entity.getEntityName()`), finds the config with that name and passes it to the pane. The URL is not used.
 
 ## Working assumptions
 
