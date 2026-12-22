@@ -2,10 +2,10 @@
 
 Temporary copies of build output, so they can be downloaded without building. Remove after the spike.
 
-**Current, 0.3.0:**
+**Current, 0.3.1:**
 
-1. `BetterBPF_0_3_0_0.zip`: the component. Import first.
-2. `BetterBPFTest_0_3_0_0.zip`: the test config and the test table setup page.
+1. `BetterBPF_0_3_1_0.zip`: the component. Import first.
+2. `BetterBPFTest_0_3_1_0.zip`: the test config and the test table setup page.
 
 The test config's source is [config/test.bpf.json](../../config/test.bpf.json). It is already inside
 `BetterBPFTest`. After changing code or config, run `npm run build:all` and copy the new zips here from `dist/`.

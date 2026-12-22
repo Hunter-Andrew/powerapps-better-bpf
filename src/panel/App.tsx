@@ -20,8 +20,8 @@ export function App({ client, details }: AppProps): React.ReactElement {
   const { snapshot, status } = state;
   const slot = React.useRef<HTMLDivElement>(null);
   const root = React.useRef<HTMLDivElement>(null);
-  const [sideBySide, setSideBySide] = React.useState(true);
-  React.useLayoutEffect(() => pin(slot.current as HTMLElement, root.current as HTMLElement, setSideBySide), []);
+  const [pinned, setPinned] = React.useState("");
+  React.useLayoutEffect(() => pin(slot.current as HTMLElement, root.current as HTMLElement, setPinned), []);
 
   const problem = details
     ? "The BPF has not started on this form. Its On Load handler may be missing or have failed. Send the details below to your administrator."
@@ -31,7 +31,7 @@ export function App({ client, details }: AppProps): React.ReactElement {
       <div className="ach-bpf" ref={root} role="region" aria-label="BPF">
         <style>{styles}</style>
         {snapshot && client ? (
-          <Stages snapshot={snapshot} version={state.version} send={client.send} compact={!sideBySide} />
+          <Stages snapshot={snapshot} version={state.version} send={client.send} />
         ) : (
           <>
             <h2>BPF</h2>
@@ -42,7 +42,7 @@ export function App({ client, details }: AppProps): React.ReactElement {
         )}
         {(problem || snapshot?.debug) && (
           <div className="ach-bpf-debug">
-            {`session: ${client?.session ?? "none"}\nstatus: ${status}\nside by side: ${sideBySide}\n`}
+            {`session: ${client?.session ?? "none"}\nstatus: ${status}\nstays in view: ${pinned}\n`}
             {details}
           </div>
         )}
@@ -55,11 +55,9 @@ interface StagesProps {
   snapshot: Snapshot;
   version: number;
   send(command: Command): void;
-  /** No room beside the form: starts as one line that opens when selected. */
-  compact: boolean;
 }
 
-function Stages({ snapshot, version, send, compact }: StagesProps): React.ReactElement {
+function Stages({ snapshot, version, send }: StagesProps): React.ReactElement {
   const { stages, position, total, completed } = snapshot;
   const [open, setOpen] = React.useState<{ index: number; key: string } | null>(null);
 
@@ -71,29 +69,14 @@ function Stages({ snapshot, version, send, compact }: StagesProps): React.ReactE
     setOpen(null);
   }
 
-  const [expanded, setExpanded] = React.useState(false);
-  const progress = completed ? "Complete" : `Stage ${position} of ${total}`;
-  const summary = `${progress}${snapshot.readOnly ? " (read-only)" : ""}`;
-
   return (
     <>
-      {compact && total > 0 ? (
-        <button type="button" className="ach-bpf-bar" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          <span className="ach-bpf-name">
-            <span className="ach-bpf-summary">{summary}</span>
-            <strong>{stages[position - 1]?.name}</strong>
-          </span>
-          <span aria-hidden="true">{expanded ? "▴" : "▾"}</span>
-        </button>
-      ) : (
-        <>
-          <h2>BPF</h2>
-          {total > 0 && (
-            <div className="ach-bpf-summary" role="status">
-              {summary}
-            </div>
-          )}
-        </>
+      <h2>BPF</h2>
+      {total > 0 && (
+        <div className="ach-bpf-summary" role="status">
+          {completed ? "Complete" : `Stage ${position} of ${total}`}
+          {snapshot.readOnly && " (read-only)"}
+        </div>
       )}
       {snapshot.problems.length > 0 && (
         <div className="ach-bpf-problems" role="alert">
@@ -107,24 +90,22 @@ function Stages({ snapshot, version, send, compact }: StagesProps): React.ReactE
           <p>{snapshot.message}</p>
         </div>
       )}
-      {(!compact || expanded) && (
-        <ol>
-          {stages.map((stage) => {
-            const isOpen = open?.index === stage.index && open.key === stage.key;
-            return (
-              <Stage
-                key={`${stage.index}:${stage.key}`}
-                stage={stage}
-                snapshot={snapshot}
-                version={version}
-                open={isOpen}
-                toggle={() => setOpen(isOpen ? null : { index: stage.index, key: stage.key })}
-                send={send}
-              />
-            );
-          })}
-        </ol>
-      )}
+      <ol>
+        {stages.map((stage) => {
+          const isOpen = open?.index === stage.index && open.key === stage.key;
+          return (
+            <Stage
+              key={`${stage.index}:${stage.key}`}
+              stage={stage}
+              snapshot={snapshot}
+              version={version}
+              open={isOpen}
+              toggle={() => setOpen(isOpen ? null : { index: stage.index, key: stage.key })}
+              send={send}
+            />
+          );
+        })}
+      </ol>
     </>
   );
 }

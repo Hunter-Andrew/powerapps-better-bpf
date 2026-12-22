@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="ach" constructor="BPFPanel" version="0.3.0" display-name-key="BPF Panel" description-key="Shows and moves a record through its BPF stages" control-type="standard">
+  <control namespace="ach" constructor="BPFPanel" version="0.3.1" display-name-key="BPF Panel" description-key="Shows and moves a record through its BPF stages" control-type="standard">
     <external-service-usage enabled="false"></external-service-usage>
     <property name="stage" display-name-key="Active Stage column" description-key="The Active Stage column. The panel takes its place on the form and does not change it" of-type="SingleLine.Text" usage="bound" required="true" />
     <resources>

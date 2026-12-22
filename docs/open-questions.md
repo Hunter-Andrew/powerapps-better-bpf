@@ -79,6 +79,8 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 41 | Reactivate's status reason list, and the stage badge. Changes 39 and 40. | The list appears in a pop-up after clicking Reactivate. No badge. |
 | 42 | Go below Power Apps' minimum side pane width by overriding its page styling. | Dropped: see 43. The code is in git history (`src/form/narrow.ts`). |
 | 43 | Side panes do not work in the mobile app. Put the BPF on the form instead? **Replaces the side pane everywhere, so also 34 to 36, 38 and 40.** | Yes, on the form everywhere, added to each form tab that needs it. On desktop it should stay in view while the form scrolls; if Power Apps prevents that, it scrolls with the form. Most people use desktop. Mobile must work, but needs neither pinning nor a side-by-side layout. |
+| 44 | One collapsed line on mobile? | No. Always show every stage. |
+| 45 | Make the BPF's section taller so it can stay in view? | Yes, as tall as the form beside it, only on desktop. If it still does not work, leave it. |
 
 ## Terminology and primary entity (owner, round 2)
 

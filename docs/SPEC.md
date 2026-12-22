@@ -30,8 +30,8 @@ All stage names, fields and values in this document and the mockup are examples.
 ## 2. Requirements
 
 ### Panel
-- R1. A PCF on the form, placed on the Active Stage column of each form tab that needs it, ideally in a column of its own. Beside the fields, it stays in view while the form scrolls. It styles only its own elements, never the host app; if the page prevents pinning, it scrolls with the form. Not a side pane (`Xrm.App.sidePanes`): Power Apps blocks those in the mobile app.
-- R1a. With no room beside the fields, as on a phone, it is one line showing the current stage, which opens to the full list. It must work in the mobile app.
+- R1. A PCF on the form, placed on the Active Stage column of each form tab that needs it, ideally in a column of its own. Beside the fields, it stays in view while the form scrolls, if need be by making its place on the form as tall as the fields beside it. It styles only its own elements, never the host app; if the page prevents pinning, it scrolls with the form. Not a side pane (`Xrm.App.sidePanes`): Power Apps blocks those in the mobile app.
+- R1a. It must work in the mobile app. Every stage always shows. With no room beside the fields, as on a phone, it scrolls with the form.
 - R2. Vertical list of three parts: past stages from the traversed path, the current stage, and future stages worked out from the branching rules and current values. Show "Stage X of Y", where Y counts all three.
 - R3. Stages start collapsed. Clicking opens or closes one; one open at a time.
 - R4. The panel updates correctly when the user changes record, table or page. Never show one record's BPF against another.

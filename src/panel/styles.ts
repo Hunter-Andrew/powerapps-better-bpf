@@ -37,8 +37,5 @@ textarea.ach-bpf-input{height:88px;padding:8px;resize:vertical}
 .ach-bpf-dialog h3{margin:0 0 12px;font-size:16px;font-weight:600}
 .ach-bpf-dialog label{display:block;margin-bottom:4px;font-size:13px}
 .ach-bpf-dialog .ach-bpf-input{width:100%;margin-bottom:16px}
-.ach-bpf-bar{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
-.ach-bpf-bar .ach-bpf-summary{display:block;margin:0;font-size:12px}
-.ach-bpf-bar+*{margin-top:8px}
 .ach-bpf-debug{white-space:pre-wrap;margin-top:16px;color:#555b63;font:12px Consolas,monospace;overflow-wrap:anywhere}
 `;

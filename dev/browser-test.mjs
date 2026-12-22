@@ -238,43 +238,68 @@ const tests = {
     assert.equal(await t.page.locator(".ach-bpf:visible").count(), 1);
   },
 
-  async "scrolls with the form if it cannot be held"() {
+  async "stays in view however the page is built"() {
     const cases = {
-      "moved by the page": () => (document.querySelector(".tab").style.transform = "translateX(0)"),
-      "clipped by the page": () => (document.querySelector(".column.bpf .section").style.clipPath = "inset(0)"),
-      "covered by the page": () => document.querySelector(".page").insertAdjacentHTML("beforeend", '<div style="position:absolute;inset:40px 0 auto;height:60px;z-index:2;background:#ddd"></div>'),
+      "moved by the page": ["following", () => (document.querySelector(".tab").style.transform = "translateX(0)")],
+      "clipped by the page": ["following", () => (document.querySelector(".column.bpf .section").style.clipPath = "inset(0)")],
+      "clipped, without hidden overflow": ["sticky", () => Object.assign(document.querySelector(".column.bpf .section").style, { clipPath: "inset(0)", overflow: "visible" })],
+      "column no taller than its content": ["following", () => { document.querySelector(".tab").style.alignItems = "flex-start"; document.querySelector(".tab").style.transform = "translateX(0)"; }],
+      "its own box scrolls": ["following", () => { document.querySelector(".column.bpf .section").style.overflow = "auto"; document.querySelector(".tab").style.transform = "translateX(0)"; }],
     };
-    await Promise.all(Object.entries(cases).map(async ([name, change]) => {
+    await Promise.all(Object.entries(cases).map(async ([name, [way, change]]) => {
+      const t = await openPage("debug", await browser.newContext({ viewport: { width: 1280, height: 600 } }));
+      const box = () => t.panel.locator(".ach-bpf").boundingBox();
+      const scroll = (y) => t.page.evaluate((y) => (document.querySelector(".scroll").scrollTop = y), y);
+      const size = () => t.page.evaluate(() => document.querySelector(".scroll").scrollHeight);
+      const near = (expected, what) => until(async () => Math.abs((await box()).y - expected) <= 2, `${name}: ${what}`);
+      const view = await t.page.locator(".scroll").boundingBox();
+      await t.summary("Stage 2 of 5");
+      const [start, before] = [await box(), await size()];
+      await t.page.evaluate(change);
+      await scroll(200); await near(view.y + 8, "in view");
+      await scroll(350); await near(view.y + 8, "in view further down");
+      assert.match(await t.panel.innerText(), new RegExp(`stays in view: ${way}`), name);
+      assert.equal(await size(), before, `${name}: the form is no taller`);
+      if (shots && name === "moved by the page") await t.page.screenshot({ path: `${shots}/following.png` });
+      await t.open("Manager review"); await t.fill("Justification", name);
+      await until(async () => (await t.value("justification")) === name, `${name}: still works`);
+      await new Promise((r) => setTimeout(r, 1200));
+      await near(view.y + 8, "in view with a stage open");
+      // The form gets shorter: the panel's place must not keep it tall.
+      await t.page.evaluate(() => [...document.querySelectorAll(".fields label")].slice(-3).forEach((l) => l.remove()));
+      await until(async () => (await size()) < before - 100, `${name}: the form can get shorter`);
+      await scroll(0); await near(start.y, "back in its place");
+    }));
+  },
+
+  async "keeps clear of a header drawn over the form"() {
+    for (const change of ["", "translateX(0)"]) {
       const t = await openPage("", await browser.newContext({ viewport: { width: 1280, height: 600 } }));
       await t.summary("Stage 2 of 5");
-      const before = await t.panel.locator(".ach-bpf").boundingBox();
-      await t.page.evaluate(change);
-      await t.page.evaluate(() => (document.querySelector(".scroll").scrollTop = 100));
-      await new Promise((r) => setTimeout(r, 1300));
-      assert.equal(await t.panel.locator(".ach-bpf").evaluate((e) => e.style.position), "", name);
-      assert.ok(Math.abs((await t.panel.locator(".ach-bpf").boundingBox()).y - before.y + 100) <= 1, `${name}: scrolls normally`);
-    }));
+      const view = await t.page.locator(".scroll").boundingBox();
+      await t.page.evaluate((c) => {
+        document.querySelector(".tab").style.transform = c;
+        document.querySelector(".page").insertAdjacentHTML("beforeend", '<div id="cover" style="position:absolute;inset:29px 0 auto;height:60px;z-index:2;background:#ddd"></div>');
+        document.querySelector(".scroll").scrollTop = 300;
+      }, change);
+      await until(async () => { const y = (await t.panel.locator(".ach-bpf").boundingBox()).y - view.y; return y >= 60 && y <= 80; }, `below the header (${change || "held"})`);
+    }
   },
 
   async "phone"() {
     const { devices } = createRequire(import.meta.url)("playwright");
     const { defaultBrowserType: _, ...phone } = devices["iPhone 13"];
     const t = await openPage("finish=302570001", await browser.newContext(phone));
-    const bar = t.panel.locator(".ach-bpf-bar");
-    await until(async () => /Stage 2 of 5\s*Manager review/.test(await bar.innerText()), "one line");
-    assert.equal(await t.panel.locator(".ach-bpf-stage").count(), 0);
-    await bar.scrollIntoViewIfNeeded();
-    if (shots) await t.page.screenshot({ path: `${shots}/phone-closed.png` });
-    await bar.tap();
+    await t.summary("Stage 2 of 5");
+    await t.path(PURCHASE); // Every stage shows straight away.
+    await t.panel.locator(".ach-bpf").scrollIntoViewIfNeeded();
+    if (shots) await t.page.screenshot({ path: `${shots}/phone.png` });
     await t.open("Manager review");
     await t.fill("Justification", "From a phone");
     await t.button("Next stage →").tap();
-    await until(async () => /Stage 3 of 5\s*Director approval/.test(await bar.innerText()), "moved");
+    await t.summary("Stage 3 of 5");
     await t.open("Director approval");
     assert.ok(await t.panel.locator(".ach-bpf").evaluate((e) => e.scrollWidth <= e.clientWidth), "nothing is cut off");
-    if (shots) await t.page.screenshot({ path: `${shots}/phone-open.png`, fullPage: true });
-    await bar.tap();
-    assert.equal(await t.panel.locator(".ach-bpf-stage").count(), 0, "closes again");
     await t.page.evaluate(() => (document.querySelector(".scroll").scrollTop = 1e4));
     await new Promise((r) => setTimeout(r, 300));
     assert.equal(await t.panel.locator(".ach-bpf").evaluate((e) => e.style.position), "", "not held on a phone");
