@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desktop request form with process side pane</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0f5c9c}a:hover{color:#0a3f6b}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; display: flex; flex-direction: column; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; color: #1f2328; background: #f3f4f6; font-size: 14px">
+  <div style="height: 48px; flex-shrink: 0; background: #1f3a5f; color: #ffffff; display: flex; align-items: center; padding: 0 16px; font-weight: 600">Operations Requests (mockup)</div>
+  <div style="flex: 1; min-height: 0; display: flex">
+    <nav aria-label="Site map" style="width: 190px; flex-shrink: 0; background: #ffffff; border-right: 1px solid #d5d8dd; padding: 12px 0; box-sizing: border-box">
+      <div style="padding: 10px 16px">Home</div>
+      <div style="padding: 10px 16px">Recent</div>
+      <div style="padding: 16px 16px 6px; font-weight: 700">Work</div>
+      <div style="padding: 10px 16px; background: #eef4fb; font-weight: 600">Requests</div>
+      <div style="padding: 10px 16px">Vendors</div>
+      <div style="padding: 10px 16px">Contracts</div>
+    </nav>
+    <main style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; box-sizing: border-box">
+      <div style="background: #ffffff; border: 1px solid #d5d8dd; border-radius: 4px; padding: 10px 16px; display: flex; gap: 28px; color: #3b4149">
+        <span>← Back</span><span>Save</span><span>Save &amp; Close</span><span>+ New</span><span>Deactivate</span><span>Refresh</span><span>Assign</span><span>Share</span>
+      </div>
+      <div style="background: #ffffff; border: 1px solid #d5d8dd; border-radius: 4px; padding: 14px 20px 0">
+        <div style="display: flex; justify-content: space-between">
+          <div>
+            <h1 style="margin: 0; font-size: 20px">REQ-0142 · Sample request</h1>
+            <div style="color: #555b63">Request</div>
+          </div>
+          <div style="display: flex; gap: 32px">
+            <div><div style="font-weight: 600">{{typeName}}</div><div style="color: #555b63; font-size: 12px">Record type</div></div>
+            <div><div style="font-weight: 600">{{stageName}}</div><div style="color: #555b63; font-size: 12px">Stage</div></div>
+            <div><div style="font-weight: 600">Sample owner</div><div style="color: #555b63; font-size: 12px">Owner</div></div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 16px; margin-top: 8px">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+            <button onClick="{{t.pick}}" style="min-height: 44px; padding: 0 8px; background: none; border: 0; border-bottom: 3px solid {{t.line}}; font: inherit; font-weight: {{t.weight}}; cursor: pointer">{{t.name}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start">
+        <sc-for list="{{sections}}" as="c" hint-placeholder-count="2">
+          <section style="background: #ffffff; border: 1px solid #d5d8dd; border-radius: 4px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+            <h2 style="margin: 0; font-size: 15px">{{c.title}}</h2>
+            <sc-if value="{{c.hasType}}" hint-placeholder-val="{{false}}">
+              <label style="display: flex; align-items: center; gap: 10px">
+                <span style="width: 130px; flex-shrink: 0">Record type</span>
+                <select onChange="{{setType}}" style="flex: 1; min-width: 0; height: 44px; border: 1px solid #c4c9d0; border-radius: 4px; padding: 0 8px; font: inherit; background: #f6f7f9">
+                  <option value="purchase">Purchase</option>
+                  <option value="contract">Contract</option>
+                  <option value="access">System access</option>
+                </select>
+              </label>
+            </sc-if>
+            <sc-for list="{{c.fields}}" as="f" hint-placeholder-count="4">
+              <label style="display: flex; align-items: center; gap: 10px">
+                <span style="width: 130px; flex-shrink: 0">{{f.label}} <span style="color: #b10e1c">{{f.star}}</span></span>
+                <input value="{{f.value}}" onChange="{{f.change}}" style="flex: 1; min-width: 0; height: 44px; border: 1px solid {{f.border}}; border-radius: 4px; padding: 0 10px; font: inherit; background: #f6f7f9">
+              </label>
+            </sc-for>
+          </section>
+        </sc-for>
+      </div>
+    </main>
+    <aside style="width: 360px; flex-shrink: 0; overflow: auto; background: #ffffff; border-left: 1px solid #d5d8dd; box-sizing: border-box; padding: 14px 16px">
+      <h2 style="margin: 0; font-size: 16px">Process</h2>
+      <div style="color: #555b63; margin: 4px 0 10px">{{summary}}</div>
+      <sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
+        <div style="border-left: 3px solid {{s.rail}}; padding: 0 0 6px 8px">
+          <button onClick="{{s.toggle}}" aria-expanded="{{s.open}}" style="width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; text-align: left; font: inherit; cursor: pointer">
+            <span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; box-sizing: border-box; border: 2px solid {{s.rail}}; background: {{s.fill}}; color: {{s.ink}}; display: flex; align-items: center; justify-content: center; font-weight: 600">{{s.mark}}</span>
+            <span style="flex: 1; font-weight: {{s.weight}}">{{s.name}}</span>
+            <span style="color: #555b63; font-size: 12px">{{s.note}}</span>
+          </button>
+          <sc-if value="{{s.open}}" hint-placeholder-val="{{false}}">
+            <div style="background: #f6f7f9; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{s.items}}" as="i" hint-placeholder-count="2">
+                <label style="display: flex; align-items: center; gap: 8px">
+                  <span style="width: 116px; flex-shrink: 0; font-size: 13px">{{i.label}} <span style="color: #b10e1c">{{i.star}}</span></span>
+                  <input value="{{i.value}}" onChange="{{i.change}}" placeholder="---" style="flex: 1; min-width: 0; height: 44px; border: 1px solid {{i.border}}; border-radius: 4px; padding: 0 8px; font: inherit; background: #ffffff">
+                </label>
+              </sc-for>
+              <sc-if value="{{s.current}}" hint-placeholder-val="{{false}}">
+                <sc-if value="{{error}}" hint-placeholder-val="{{false}}"><div role="alert" style="color: #b10e1c; font-size: 13px">{{error}}</div></sc-if>
+                <div style="display: flex; gap: 8px">
+                  <sc-if value="{{hasBack}}" hint-placeholder-val="{{true}}"><button onClick="{{back}}" style="height: 44px; padding: 0 14px; border: 1px solid #0f5c9c; border-radius: 4px; background: #ffffff; color: #0f5c9c; font: inherit; font-weight: 600; cursor: pointer">← Back</button></sc-if>
+                  <sc-if value="{{hasNext}}" hint-placeholder-val="{{true}}"><button onClick="{{next}}" style="flex: 1; height: 44px; border: 0; border-radius: 4px; background: #0f5c9c; color: #ffffff; font: inherit; font-weight: 600; cursor: pointer">Next stage →</button></sc-if>
+                </div>
+              </sc-if>
+              <sc-if value="{{s.past}}" hint-placeholder-val="{{false}}">
+                <button onClick="{{s.activate}}" style="height: 44px; border: 1px solid #0f5c9c; border-radius: 4px; background: #ffffff; color: #0f5c9c; font: inherit; font-weight: 600; cursor: pointer">Set as active stage</button>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+const FIELDS = {
+  requester: ['Requester', false], dept: ['Department', false], amount: ['Estimated amount ($)', true],
+  desc: ['Description', true], why: ['Justification', true], cost: ['Cost center', true],
+  priority: ['Priority', false], needed: ['Needed by', false], budget: ['Budget line', true],
+  party: ['Counterparty', true], term: ['Contract term', false], system: ['System name', true],
+  vendor: ['Preferred vendor', false], notes: ['Closing notes', false]
+};
+const TABS = {
+  General: [['Request details', ['requester', 'dept', 'amount', 'desc']], ['Review information', ['why', 'cost', 'priority', 'needed']]],
+  Details: [['Approvals and purchasing', ['budget', 'vendor', 'notes']], ['Contract and access', ['party', 'term', 'system']]]
+};
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { type: 'purchase', tab: 'General', stage: 1, open: null, tried: false,
+      values: { requester: 'Sample requester', dept: 'Operations', amount: '18000', desc: 'Replacement laptops', cost: 'CC-100', priority: 'Normal' } };
+  }
+  renderVals() {
+    const st = this.state;
+    const v = st.values;
+    const big = Number(v.amount) > 10000;
+    const list = [
+      ['Intake', true, ['amount', 'desc']],
+      ['Manager review', true, ['why', 'cost', 'priority']],
+      ['Director approval', st.type !== 'access' && big, ['budget']],
+      ['Legal review', st.type === 'contract', ['party', 'term']],
+      ['Security check', st.type === 'access', ['system']],
+      ['Procurement', st.type !== 'access', ['vendor']],
+      ['Close out', true, ['notes']]
+    ].filter((s) => s[1]);
+    const cur = Math.min(st.stage, list.length - 1);
+    const keys = list[cur][2];
+    const missing = keys.filter((k) => FIELDS[k][1] && !(v[k] || '').trim());
+    const field = (k) => ({
+      label: FIELDS[k][0],
+      star: FIELDS[k][1] ? '*' : '',
+      value: v[k] || '',
+      border: st.tried && missing.includes(k) ? '#b10e1c' : '#c4c9d0',
+      change: (e) => this.setState({ values: { ...this.state.values, [k]: e.target.value } })
+    });
+    const goTo = (n) => this.setState({ stage: n, open: null, tried: false });
+    const stages = list.map((s, n) => ({
+      name: s[0],
+      mark: n < cur ? '✓' : String(n + 1),
+      rail: n <= cur ? '#0f5c9c' : '#c4c9d0',
+      fill: n < cur ? '#0f5c9c' : '#ffffff',
+      ink: n < cur ? '#ffffff' : '#1f2328',
+      weight: n === cur ? 700 : 400,
+      note: n === cur ? 'Current' : '',
+      open: st.open === n,
+      current: n === cur,
+      past: n < cur,
+      toggle: () => this.setState({ open: st.open === n ? null : n }),
+      activate: () => goTo(n),
+      items: s[2].map(field)
+    }));
+    const names = { purchase: 'Purchase', contract: 'Contract', access: 'System access' };
+    return {
+      stages,
+      typeName: names[st.type],
+      stageName: list[cur][0],
+      summary: 'Stage ' + (cur + 1) + ' of ' + list.length,
+      sections: TABS[st.tab].map((c, n) => ({ title: c[0], hasType: st.tab === 'General' && n === 0, fields: c[1].map(field) })),
+      tabs: Object.keys(TABS).map((t) => ({
+        name: t,
+        line: st.tab === t ? '#0f5c9c' : 'transparent',
+        weight: st.tab === t ? 700 : 400,
+        pick: () => this.setState({ tab: t })
+      })),
+      setType: (e) => this.setState({ type: e.target.value, open: null, tried: false }),
+      error: st.tried && missing.length ? 'Fill in: ' + missing.map((k) => FIELDS[k][0]).join(', ') : '',
+      hasBack: cur > 0,
+      hasNext: cur < list.length - 1,
+      back: () => goTo(cur - 1),
+      next: () => { if (missing.length) this.setState({ tried: true }); else goTo(cur + 1); }
+    };
+  }
+}
+</script>
+</body>
+</html>

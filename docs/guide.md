@@ -1,0 +1,81 @@
+# Set up a BPF
+
+You need the System Customizer role, and to have imported and published the solution in [solutions](../solutions).
+
+## 1. Prepare the table
+
+Add four columns to the table. Any names work.
+
+| Column | Type | Holds |
+|---|---|---|
+| Active Stage | Text | Name of the current stage, for views and reports |
+| Active Stage Key | Text | Key of the current stage |
+| Traversed Path | Multiline text, 2000 characters | Keys of the past stages |
+| Completed On | Date and time | When the BPF was finished |
+
+## 2. Write the config
+
+1. Copy [sample.bpf.json](../config/sample.bpf.json) and [bpf.schema.json](../config/bpf.schema.json) into one folder in your project.
+2. Rename the sample, such as `request.bpf.json`, and change it to fit your table. The [reference](#config-reference) is below.
+
+In VS Code, the schema file gives suggestions and underlines mistakes as you type.
+
+## 3. Check it
+
+Open `https://<your-org>.crm.dynamics.com/WebResources/ach_/betterbpf/check.html` (your environment's own address) and choose your file.
+It names anything that does not match the table. When all is well, it gives you a `.js` file and lists the columns the form needs.
+
+## 4. Add it to the form
+
+1. In your solution, add the `.js` file as a **web resource** of type JavaScript.
+2. Open the table's main form. Add every column the check page listed. They can be hidden.
+3. Put **Active Stage** where the BPF should show, then **Components > + Component > Get more components > BPF Panel**. Tick web, mobile and tablet. Repeat on each form tab that needs it.
+4. Under **Form libraries**, add `ach_/betterbpf/form.js` and your `.js` file.
+5. Under **Events > On Load**, add the function `ach.BetterBPF.onLoad` from `ach_/betterbpf/form.js`, and tick **Pass execution context as first parameter**.
+6. Save and publish.
+
+To change the BPF later: edit the JSON, check it again, replace the web resource's file, and publish.
+
+## Config reference
+
+**Look at the [sample](../config/sample.bpf.json) first.** It is a request that takes a different path for travel, services and large amounts:
+
+| To see | Look at |
+|---|---|
+| A path that branches | `next` in `intake` and `travel_review` |
+| A branch with nested conditions | `next` in `manager_review` |
+| A field that shows only sometimes | `contoso_vendor` in `intake` |
+| A field required only sometimes | `contoso_justification` in `manager_review` |
+| Comparing two columns | `contoso_latebookingreason` in `travel_review` |
+| Checking that a column has a value | `contoso_overbudgetreason` in `finance_review` |
+| Ending early | `"goTo": null` in `travel_review` |
+
+**Stages**
+- `next` is a stage key, `null` for the end, or a list of rules. The first rule that matches wins. The last has no `when`: it is the "otherwise".
+- `visibleWhen` left out means always. `requiredWhen` left out means never. A hidden field is never required.
+- `finish` decides whether finishing makes the record inactive, and with which status reason.
+
+**Conditions**
+
+| Column type | `op` | `value` |
+|---|---|---|
+| Text | `eq` `neq` `in` `contains` `beginsWith` | Text. Upper and lower case are the same |
+| Number, currency | `eq` `neq` `gt` `gte` `lt` `lte` `in` | A number |
+| Choice | `eq` `neq` `in` | The choice's number, not its label |
+| Yes/No | `eq` `neq` | `true` or `false` |
+| Date | `eq` `neq` `gt` `gte` `lt` `lte` | `"2027-01-31"` |
+| Lookup | `eq` `neq` `in` | The row's GUID, which must be the same in every environment |
+
+- Combine with `all`, `any` and `not`, as deep as you like.
+- Use `otherColumn` instead of `value` to compare with another column.
+- `"op": "eq", "value": null` means empty. `neq` with `null` means it has a value.
+- An empty column is never greater, less, in, containing or beginning with anything.
+- Multi-select choices, files and images are not supported.
+
+## Good to know
+
+- **Checks run only on the form.** Flows, imports and other apps can change stages without them.
+- **Renaming a stage:** change `name`. Existing records show the new name in views after their next move.
+- **Never change a stage's `key`.** To remove a stage, first move the records that are on it.
+- **Moving a record from a flow:** set Active Stage and Active Stage Key, and add the old stage's key to the end of Traversed Path, after a comma. To finish it, set Completed On.
+- **Two people on one record:** the last save wins, as for any other column.
