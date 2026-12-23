@@ -91,7 +91,7 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 48 | Setup guide | Short and clear, with a sample config that shows every capability. |
 | 49 | Narrow columns | Labels go above the fields. |
 | 50 | Traversed Path column type | Single line of text, 4000 characters, instead of multiline. Existing multiline columns still work. |
-| 51 | Completed On column name | "BPF Completed On" (`bpfcompletedon` after the prefix). The config setting stays `completedOn`. |
+| 51 | Completed On column name | "BPF Completed On" (`bpfcompletedon` after the prefix). The config setting is `bpfCompletedOn`, so configs from before 0.5.0 must be changed. |
 
 ## Terminology and primary entity (owner, round 2)
 

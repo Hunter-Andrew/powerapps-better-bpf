@@ -130,7 +130,7 @@ Example source:
     "activeStage": "ach_activestage",
     "activeStageKey": "ach_activestagekey",
     "traversedPath": "ach_traversedpath",
-    "completedOn": "ach_bpfcompletedon"
+    "bpfCompletedOn": "ach_bpfcompletedon"
   },
   "finish": { "deactivate": true, "statusReason": 2 },
   "startStage": "intake",

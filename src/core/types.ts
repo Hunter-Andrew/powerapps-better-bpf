@@ -5,7 +5,7 @@ export interface BPFConfig {
     activeStage: string;
     activeStageKey: string;
     traversedPath: string;
-    completedOn: string;
+    bpfCompletedOn: string;
   };
   finish?: { deactivate: boolean; statusReason?: number };
   startStage: string;
