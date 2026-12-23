@@ -338,7 +338,7 @@ export class FormSession {
           break;
         case "pickLookup":
           this.fieldErrors.delete(command.column);
-          if (!this.isReadOnly()) await pickLookup(this.form, command.column);
+          if (!this.isReadOnly()) await pickLookup(this.form, command.column, command.all);
           break;
         case "move":
           await this.exclusively(() => this.move(command.move));

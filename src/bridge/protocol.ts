@@ -60,7 +60,8 @@ export interface Snapshot {
 
 export type Command =
   | { kind: "setValue"; column: string; value: WireValue }
-  | { kind: "pickLookup"; column: string }
+  /** all: open on all records, instead of the recent ones. */
+  | { kind: "pickLookup"; column: string; all: boolean }
   | { kind: "move"; move: Move }
   | { kind: "finish" }
   | { kind: "reactivate"; statusReason: number | null };

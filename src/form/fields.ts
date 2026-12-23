@@ -163,8 +163,11 @@ export function canClear(attribute: Attribute): boolean {
   return attribute.getName() !== OWNER;
 }
 
-/** Opens the standard record picker, because the panel has no supported lookup control of its own. */
-export async function pickLookup(form: Xrm.FormContext, column: string): Promise<void> {
+/**
+ * Opens the standard record picker, because the panel has no supported lookup control of its own.
+ * It starts with the user's recent records, unless all are asked for.
+ */
+export async function pickLookup(form: Xrm.FormContext, column: string, all: boolean): Promise<void> {
   const attribute = getAttribute(form, column);
   if (!attribute || inputType(attribute) !== "lookup") throw new Error(`Column "${column}" is not a lookup on this form.`);
   if (isLocked(form, attribute)) throw new Error("You cannot edit this field.");
@@ -175,6 +178,9 @@ export async function pickLookup(form: Xrm.FormContext, column: string): Promise
     entityTypes,
     defaultEntityType: entityTypes.includes(current) ? current : entityTypes[0],
     allowMultiSelect: false,
+    // Without recent records the picker is said to stay empty until the user searches. A line break makes it
+    // search at once, without showing in the search box. That is a known trick, not documented behaviour.
+    ...(all && { disableMru: true, searchText: "\n" }),
   } as Xrm.LookupOptions);
   if (!picked?.length) return;
   attribute.setValue([{ id: picked[0].id, name: picked[0].name, entityType: picked[0].entityType }]);

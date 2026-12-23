@@ -28,14 +28,25 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
 
   let control: React.ReactElement;
   if (field.type === "lookup") {
-    const { "aria-required": _, "aria-invalid": __, ...button } = common;
+    const { "aria-required": _, "aria-invalid": __, className, ...button } = common;
+    const pick = (all: boolean) => send({ kind: "pickLookup", column: field.column, all });
     control = (
       <span className="ach-bpf-lookup">
-        {/* A button cannot carry aria-required, so the state is part of its name. */}
-        <button {...button} type="button" aria-labelledby={`${labelId} ${id}`} onClick={() => send({ kind: "pickLookup", column: field.column })}>
-          <span className="ach-bpf-lookup-name">{field.value === null ? "Select a record" : String(field.value)}</span>
-          {field.tableName && <span className="ach-bpf-note">{field.tableName}</span>}
-        </button>
+        <span className={locked ? `${className} locked` : className}>
+          {/* A button cannot carry aria-required, so the state is part of its name. */}
+          <button {...button} type="button" className="ach-bpf-lookup-open" aria-labelledby={`${labelId} ${id}`} onClick={() => pick(false)}>
+            <span className="ach-bpf-lookup-name">{field.value === null ? "Select a record" : String(field.value)}</span>
+            {field.tableName && <span className="ach-bpf-note">{field.tableName}</span>}
+          </button>
+          {!locked && (
+            <button type="button" className="ach-bpf-lookup-all" title="All records" aria-label={`${field.label}: all records`} onClick={() => pick(true)}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <circle cx="6.5" cy="6.5" r="4.75" />
+                <path d="M10 10l4.5 4.5" />
+              </svg>
+            </button>
+          )}
+        </span>
         {field.value !== null && field.canClear && !locked && (
           <button type="button" className="ach-bpf-button square" aria-label={`Clear ${field.label}`} onClick={() => set(null)}>
             ✕
