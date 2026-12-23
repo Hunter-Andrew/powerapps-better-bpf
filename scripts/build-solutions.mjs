@@ -123,6 +123,11 @@ async function pack({ name, title, webResources, control }) {
   }
 }
 
+const panel = await readFile(join(root, "out/controls/BPFPanel/ControlManifest.xml"), "utf8").catch(() => {
+  throw new Error("The panel was not built. Look for an error in the output of build:pcf.");
+});
+if (!panel.includes(`version="${VERSION.replace(/\.0$/, "")}"`)) throw new Error("The panel's version in ControlManifest.Input.xml is not the one in package.json.");
+
 const built = (file) => readFile(join(root, "build", file), "utf8");
 
 await pack({

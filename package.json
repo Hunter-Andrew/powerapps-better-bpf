@@ -1,6 +1,6 @@
 {
   "name": "better-bpf",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "private": true,
   "description": "Configurable BPF panel for Power Apps model-driven apps",
   "type": "commonjs",
@@ -8,7 +8,7 @@
     "build": "pcf-scripts build",
     "build:all": "npm run build:pcf && npm run build:scripts && npm run build:solutions",
     "typecheck": "tsc --noEmit -p tsconfig.check.json",
-    "build:pcf": "pcf-scripts build --buildMode production",
+    "build:pcf": "node scripts/clean-panel.mjs && pcf-scripts build --buildMode production",
     "build:scripts": "node scripts/build.mjs",
     "build:config": "node scripts/build-config.mjs",
     "build:solutions": "node scripts/build-solutions.mjs"

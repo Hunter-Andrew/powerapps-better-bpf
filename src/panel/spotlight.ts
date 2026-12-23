@@ -20,7 +20,7 @@ const usable = (e: Element | null): e is HTMLElement => e instanceof HTMLElement
 function fieldElement(control: string): HTMLElement | null {
   const name = CSS.escape(control);
   for (const selector of [`[data-id="${name}-FieldSectionItemContainer"]`, `[data-control-name="${name}"]`, `[data-id="${name}"]`]) {
-    const found = [...document.querySelectorAll(selector)].find(usable);
+    const found = Array.from(document.querySelectorAll(selector)).find(usable);
     if (found) return found as HTMLElement;
   }
   return null;
