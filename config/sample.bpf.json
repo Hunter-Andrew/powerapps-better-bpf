@@ -29,6 +29,7 @@
       ]
     },
     {
+      "comment": "Trips skip the manager. Small ones end here.",
       "key": "travel_review",
       "name": "Travel review",
       "fields": [

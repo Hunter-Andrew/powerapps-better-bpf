@@ -1,7 +1,7 @@
 import { openFormLink, type FormLink } from "../bridge/channel";
 import type { Command, FieldView, Snapshot, StageView } from "../bridge/protocol";
 import { ConditionError } from "../core/conditions";
-import { findStage } from "../core/config";
+import { bpfColumns, findStage } from "../core/config";
 import {
   backIndex,
   currentKey,
@@ -143,7 +143,7 @@ export class FormSession {
   }
 
   private missingColumns(): string[] {
-    return Object.values((this.config as BPFConfig).columns).filter((c) => !getAttribute(this.form, c));
+    return bpfColumns(this.config as BPFConfig).filter((c) => !getAttribute(this.form, c));
   }
 
   private isReadOnly(): boolean {

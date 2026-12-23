@@ -51,6 +51,9 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 | The record's owner, a user or a team | `ownerid` in `manager_review` |
 | Ending early | `"goTo": null` in `travel_review` |
 
+**Comments**
+- Any `{ }` can have a `"comment"`, as in `travel_review`. The BPF ignores it, and it is left out of the `.js` file.
+
 **Stages**
 - `next` is a stage key, `null` for the end, or a list of rules. The first rule that matches wins. The last has no `when`: it is the "otherwise".
 - `visibleWhen` left out means always. `requiredWhen` left out means never. A hidden field is never required.

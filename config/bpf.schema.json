@@ -47,6 +47,9 @@
           "type": "string",
           "minLength": 1,
           "description": "Date and time column. When the BPF was finished."
+        },
+        "comment": {
+          "$ref": "#/definitions/comment"
         }
       },
       "description": "The four columns that hold where a record is."
@@ -65,6 +68,9 @@
         "statusReason": {
           "type": "integer",
           "description": "Value of the inactive status reason to set. Needed when deactivate is true."
+        },
+        "comment": {
+          "$ref": "#/definitions/comment"
         }
       },
       "if": {
@@ -145,6 +151,9 @@
                       "$ref": "#/definitions/condition"
                     }
                   ]
+                },
+                "comment": {
+                  "$ref": "#/definitions/comment"
                 }
               }
             }
@@ -185,14 +194,23 @@
                         "null"
                       ],
                       "minLength": 1
+                    },
+                    "comment": {
+                      "$ref": "#/definitions/comment"
                     }
                   }
                 }
               }
             ]
+          },
+          "comment": {
+            "$ref": "#/definitions/comment"
           }
         }
       }
+    },
+    "comment": {
+      "$ref": "#/definitions/comment"
     }
   },
   "definitions": {
@@ -213,6 +231,9 @@
                 "$ref": "#/definitions/condition"
               },
               "description": "True when every condition is."
+            },
+            "comment": {
+              "$ref": "#/definitions/comment"
             }
           }
         },
@@ -230,6 +251,9 @@
                 "$ref": "#/definitions/condition"
               },
               "description": "True when at least one condition is."
+            },
+            "comment": {
+              "$ref": "#/definitions/comment"
             }
           }
         },
@@ -247,6 +271,9 @@
                   "$ref": "#/definitions/condition"
                 }
               ]
+            },
+            "comment": {
+              "$ref": "#/definitions/comment"
             }
           }
         },
@@ -284,6 +311,9 @@
                 "boolean"
               ],
               "description": "A fixed value: text, number, true or false, a choice's number, a date (YYYY-MM-DD) or a lookup's GUID."
+            },
+            "comment": {
+              "$ref": "#/definitions/comment"
             }
           }
         },
@@ -310,6 +340,9 @@
             "value": {
               "type": "null",
               "description": "eq null: is empty. neq null: has a value."
+            },
+            "comment": {
+              "$ref": "#/definitions/comment"
             }
           }
         },
@@ -343,6 +376,9 @@
                 ]
               },
               "description": "True when the column equals any of these."
+            },
+            "comment": {
+              "$ref": "#/definitions/comment"
             }
           }
         },
@@ -376,10 +412,16 @@
               "type": "string",
               "minLength": 1,
               "description": "Another column on the same record to compare with."
+            },
+            "comment": {
+              "$ref": "#/definitions/comment"
             }
           }
         }
       ]
+    },
+    "comment": {
+      "description": "A note for whoever reads this file. Any value. The BPF ignores it."
     }
   }
 }
