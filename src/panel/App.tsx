@@ -5,6 +5,8 @@ import { Field } from "./Field";
 import { pin } from "./pin";
 import { styles } from "./styles";
 
+const TITLE = "Business process flow";
+
 const nothing: PanelState = { status: "connecting", snapshot: null, version: 0 };
 const never = () => () => undefined;
 
@@ -28,22 +30,41 @@ export function App({ client, details }: AppProps): React.ReactElement {
     : status === "unreachable" && "The panel cannot reach the form. Refresh the page. If this keeps happening, send the details below to your administrator.";
   return (
     <div ref={slot}>
-      <div className="ach-bpf" ref={root} role="region" aria-label="BPF">
+      <div className="ach-bpf" ref={root} role="region" aria-label={TITLE}>
         <style>{styles}</style>
         {snapshot && client ? (
           <Stages snapshot={snapshot} version={state.version} send={client.send} />
         ) : (
-          <>
-            <h2>BPF</h2>
-            <p className="ach-bpf-summary" role="status">
-              {problem || (status === "closed" ? "This record is no longer open." : "Loading…")}
-            </p>
-          </>
+          <Header>{problem || (status === "closed" ? "This record is no longer open." : "Loading…")}</Header>
         )}
         {(problem || snapshot?.debug) && (
           <div className="ach-bpf-debug">
             {`session: ${client?.session ?? "none"}\nstatus: ${status}\nstays in view: ${pinned}\n`}
             {details}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The panel's title, with where the record is, or why nothing shows, under it. */
+function Header({ children }: { children: React.ReactNode }): React.ReactElement {
+  return (
+    <div className="ach-bpf-header">
+      <span className="ach-bpf-icon">
+        <svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="1.5" y="7" width="6" height="6" rx="1" />
+          <rect x="13" y="1.5" width="5.5" height="5.5" rx="1" />
+          <rect x="13" y="13" width="5.5" height="5.5" rx="1" />
+          <path d="M7.5 10h2.75M13 4.25h-1.5q-1.25 0-1.25 1.25v9q0 1.25 1.25 1.25H13" />
+        </svg>
+      </span>
+      <div>
+        <h2>{TITLE}</h2>
+        {children && (
+          <div className="ach-bpf-summary" role="status">
+            {children}
           </div>
         )}
       </div>
@@ -71,13 +92,7 @@ function Stages({ snapshot, version, send }: StagesProps): React.ReactElement {
 
   return (
     <>
-      <h2>BPF</h2>
-      {total > 0 && (
-        <div className="ach-bpf-summary" role="status">
-          {completed ? "Complete" : `Stage ${position} of ${total}`}
-          {snapshot.readOnly && " (read-only)"}
-        </div>
-      )}
+      <Header>{total > 0 && `${completed ? "Complete" : `Stage ${position} of ${total}`}${snapshot.readOnly ? " (read-only)" : ""}`}</Header>
       {snapshot.problems.length > 0 && (
         <div className="ach-bpf-problems" role="alert">
           {snapshot.problems.map((p) => (

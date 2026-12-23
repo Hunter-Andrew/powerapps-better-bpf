@@ -115,6 +115,12 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 |---|---|---|
 | 58 | Open lookups on all records, as the form's own lookups do from their magnifying glass. If not possible, always show all records. | A lookup has a magnifying glass on the right that opens the picker on all records. The rest of the box still opens it on recent records. |
 
+## Round 11: panel heading
+
+| # | Request | Decision |
+|---|---|---|
+| 59 | Replace the heading "BPF" and add an icon. Changes 32 for the heading only. | "Business process flow", with a flowchart icon in a blue tile. Chosen from five prototypes. |
+
 ## Terminology and primary entity (owner, round 2)
 
 - **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.

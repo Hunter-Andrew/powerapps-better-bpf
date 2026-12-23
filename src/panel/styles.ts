@@ -2,7 +2,9 @@ export const styles = `
 .ach-bpf{box-sizing:border-box;overflow:auto;padding:14px 16px;background:#fff;color:#1f2328;font:14px "Segoe UI",system-ui,sans-serif}
 .ach-bpf *{box-sizing:border-box}
 .ach-bpf h2{margin:0;font-size:16px;font-weight:600}
-.ach-bpf-summary{color:#555b63;margin:4px 0 10px}
+.ach-bpf-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ach-bpf-icon{width:38px;height:38px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#0f5c9c;color:#fff}
+.ach-bpf-summary{color:#555b63;margin-top:1px}
 .ach-bpf ol{list-style:none;margin:0;padding:0;container:ach-bpf/inline-size}
 .ach-bpf-stage{border-left:3px solid #c4c9d0;padding:0 0 6px 8px}
 .ach-bpf-stage.past,.ach-bpf-stage.current{border-color:#0f5c9c}
