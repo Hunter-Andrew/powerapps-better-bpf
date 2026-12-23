@@ -1,4 +1,4 @@
-// Packs the solution zip into dist/ with "pac solution pack". Needs the Power Platform CLI (pac).
+// Packs the unmanaged and managed solution zips into dist/ with "pac solution pack". Needs the Power Platform CLI (pac).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -18,6 +18,7 @@ const idFor = (name) => {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 };
 
+/** The source is marked 2 (both) under <Managed>, or pac refuses to pack a managed zip from it. */
 async function pack({ name, title, webResources, control }) {
   const folder = join(root, "build/solutions", name);
   await rm(folder, { recursive: true, force: true });
@@ -34,7 +35,7 @@ async function pack({ name, title, webResources, control }) {
     <LocalizedNames>${text(title)}</LocalizedNames>
     <Descriptions />
     <Version>${VERSION}</Version>
-    <Managed>0</Managed>
+    <Managed>2</Managed>
     <Publisher>
       <UniqueName>${PUBLISHER.name}</UniqueName>
       <LocalizedNames>${text(PUBLISHER.name)}</LocalizedNames>
@@ -98,25 +99,28 @@ async function pack({ name, title, webResources, control }) {
     );
   }
 
-  const zip = join(root, "dist", `${name}_${VERSION.replaceAll(".", "_")}.zip`);
-  await mkdir(dirname(zip), { recursive: true });
-  try {
-    execFileSync("pac", ["solution", "pack", "--zipfile", zip, "--folder", folder, "--packagetype", "Unmanaged"], { stdio: "pipe" });
-  } catch (e) {
-    if (e.code === "ENOENT") throw new Error("pac was not found. Install the Power Platform CLI: dotnet tool install --global Microsoft.PowerApps.CLI.Tool");
-    throw new Error(`pac failed for ${name}:\n${e.stdout}${e.stderr}`);
+  for (const [type, suffix, managed] of [["Unmanaged", "", 0], ["Managed", "_managed", 1]]) {
+    const zip = join(root, "dist", `${name}_${VERSION.replaceAll(".", "_")}${suffix}.zip`);
+    await mkdir(dirname(zip), { recursive: true });
+    try {
+      execFileSync("pac", ["solution", "pack", "--zipfile", zip, "--folder", folder, "--packagetype", type], { stdio: "pipe" });
+    } catch (e) {
+      if (e.code === "ENOENT") throw new Error("pac was not found. Install the Power Platform CLI: dotnet tool install --global Microsoft.PowerApps.CLI.Tool");
+      throw new Error(`pac failed for ${name} (${type}):\n${e.stdout}${e.stderr}`);
+    }
+    // The packer does not complain about files it did not register, and an import would skip them silently.
+    const check = join(root, "build/check", `${name}${suffix}`);
+    await rm(check, { recursive: true, force: true });
+    execFileSync("pac", ["solution", "unpack", "--zipfile", zip, "--folder", check, "--packagetype", type], { stdio: "pipe" });
+    for (const w of webResources) {
+      const read = (path) => readFile(join(path, "WebResources", w.name), "utf8");
+      if ((await read(check)) !== (await read(folder)) || !(await readFile(join(check, "WebResources", `${w.name}.data.xml`), "utf8")).includes(w.title))
+        throw new Error(`${w.name} did not survive packing.`);
+    }
+    if (control) await readFile(join(check, "Controls", CONTROL, "ControlManifest.xml.data.xml"));
+    if (!(await readFile(join(check, "Other/Solution.xml"), "utf8")).includes(`<Managed>${managed}</Managed>`)) throw new Error(`${basename(zip)} is not ${type.toLowerCase()}.`);
+    console.log(`Wrote dist/${basename(zip)}`);
   }
-  // The packer does not complain about files it did not register, and an import would skip them silently.
-  const check = join(root, "build/check", name);
-  await rm(check, { recursive: true, force: true });
-  execFileSync("pac", ["solution", "unpack", "--zipfile", zip, "--folder", check, "--packagetype", "Unmanaged"], { stdio: "pipe" });
-  for (const w of webResources) {
-    const read = (path) => readFile(join(path, "WebResources", w.name), "utf8");
-    if ((await read(check)) !== (await read(folder)) || !(await readFile(join(check, "WebResources", `${w.name}.data.xml`), "utf8")).includes(w.title))
-      throw new Error(`${w.name} did not survive packing.`);
-  }
-  if (control) await readFile(join(check, "Controls", CONTROL, "ControlManifest.xml.data.xml"));
-  console.log(`Wrote dist/${basename(zip)}`);
 }
 
 const built = (file) => readFile(join(root, "build", file), "utf8");

@@ -40,10 +40,10 @@ Where the mockup and the spec disagree, the spec wins.
 | `src/check` | Page that checks a config against an environment |
 | `config` | Config schema and sample |
 | `scripts` | Build steps |
-| `solutions` | The latest built solution, ready to import |
+| `solutions` | The latest built solution, unmanaged and managed (`_managed`), ready to import |
 
 ```
 npm ci
-npm run build:all          # solution zip in dist/ (needs the Power Platform CLI, pac)
+npm run build:all          # solution zips in dist/ (needs the Power Platform CLI, pac)
 npm run build:config -- path/to/name.bpf.json   # config web resource, without the check page
 ```

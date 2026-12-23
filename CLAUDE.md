@@ -5,7 +5,7 @@ Read `docs/SPEC.md`, `docs/open-questions.md` and `docs/mockup/` before writing 
 - Do not build until the owner has answered `docs/open-questions.md`. Record answers there; they override the spec.
 - Touch only the dev environment the owner names. Ask before importing, publishing or deleting anything in it.
 - Never commit credentials.
-- After changing code, copy the new zip from `dist/` to `solutions/`, replacing the old one.
+- After changing code, copy both new zips (unmanaged and `_managed`) from `dist/` to `solutions/`, replacing the old ones.
 - Never hardcode table, column, stage or status values. Names in the spec and mockup are examples.
 - Changing field values must never change a record's current or past stages (R16, R17). Past stages come from the stored traversed path, which is trusted even if impossible.
 - Checks are client-side only: no plug-ins and no configuration tables (spec sections 3 and 9).
