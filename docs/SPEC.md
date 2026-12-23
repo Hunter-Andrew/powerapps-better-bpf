@@ -104,8 +104,8 @@ Where the mockup differs, this spec wins:
 ### Columns on each primary entity
 - **Active Stage**: single line of text, holds the stage's display name, for views and reports.
 - **Active Stage Key**: single line of text. The component's source of truth for the current stage.
-- **Traversed Path**: multiline text, comma-separated keys of past stages in the order visited. Excludes the current stage, so it cannot contradict the stage key.
-- **Completed On**: date and time. Distinguishes "on the last stage" from "finished".
+- **Traversed Path**: single line of text (4000 characters, the most Dataverse allows), comma-separated keys of past stages in the order visited. Excludes the current stage, so it cannot contradict the stage key.
+- **BPF Completed On**: date and time. Distinguishes "on the last stage" from "finished".
 
 All four must be on the form (they can be hidden) and are written in the same save as the stage move. After a stage is renamed, Active Stage shows the old name until the record's next move.
 
@@ -130,7 +130,7 @@ Example source:
     "activeStage": "ach_activestage",
     "activeStageKey": "ach_activestagekey",
     "traversedPath": "ach_traversedpath",
-    "completedOn": "ach_completedon"
+    "completedOn": "ach_bpfcompletedon"
   },
   "finish": { "deactivate": true, "statusReason": 2 },
   "startStage": "intake",

@@ -90,6 +90,8 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 47 | Test with a second table? | Skipped. The owner will see it when deploying to a real dev environment. |
 | 48 | Setup guide | Short and clear, with a sample config that shows every capability. |
 | 49 | Narrow columns | Labels go above the fields. |
+| 50 | Traversed Path column type | Single line of text, 4000 characters, instead of multiline. Existing multiline columns still work. |
+| 51 | Completed On column name | "BPF Completed On" (`bpfcompletedon` after the prefix). The config setting stays `completedOn`. |
 
 ## Terminology and primary entity (owner, round 2)
 

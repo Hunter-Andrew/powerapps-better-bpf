@@ -10,8 +10,8 @@ Add four columns to the table. Any names work.
 |---|---|---|
 | Active Stage | Text | Name of the current stage, for views and reports |
 | Active Stage Key | Text | Key of the current stage |
-| Traversed Path | Multiline text, 2000 characters | Keys of the past stages |
-| Completed On | Date and time | When the BPF was finished |
+| Traversed Path | Text, maximum 4000 characters (the default is 100) | Keys of the past stages, separated by commas |
+| BPF Completed On | Date and time | When the BPF was finished |
 
 ## 2. Write the config
 
@@ -77,5 +77,5 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 - **Checks run only on the form.** Flows, imports and other apps can change stages without them.
 - **Renaming a stage:** change `name`. Existing records show the new name in views after their next move.
 - **Never change a stage's `key`.** To remove a stage, first move the records that are on it.
-- **Moving a record from a flow:** set Active Stage and Active Stage Key, and add the old stage's key to the end of Traversed Path, after a comma. To finish it, set Completed On.
+- **Moving a record from a flow:** set Active Stage and Active Stage Key, and add the old stage's key to the end of Traversed Path, after a comma. To finish it, set BPF Completed On.
 - **Two people on one record:** the last save wins, as for any other column.

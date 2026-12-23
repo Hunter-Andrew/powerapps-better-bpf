@@ -5,7 +5,7 @@
     "activeStage": "contoso_activestage",
     "activeStageKey": "contoso_activestagekey",
     "traversedPath": "contoso_traversedpath",
-    "completedOn": "contoso_completedon"
+    "completedOn": "contoso_bpfcompletedon"
   },
   "finish": { "deactivate": true, "statusReason": 2 },
   "startStage": "intake",

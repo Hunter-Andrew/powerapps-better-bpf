@@ -41,7 +41,7 @@
         "traversedPath": {
           "type": "string",
           "minLength": 1,
-          "description": "Multiline text column. The keys of past stages, separated by commas."
+          "description": "Text column. The keys of past stages, separated by commas."
         },
         "completedOn": {
           "type": "string",
