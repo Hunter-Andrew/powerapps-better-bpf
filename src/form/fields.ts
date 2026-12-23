@@ -142,17 +142,38 @@ export function writeWireValue(form: Xrm.FormContext, column: string, value: Wir
   attribute.fireOnChange();
 }
 
+/** Dataverse gives every user-owned table this column. It cannot be renamed, holds a user or a team, and is never empty. */
+const OWNER = "ownerid";
+const OWNER_TABLES = ["systemuser", "team"];
+
+/** The tables a lookup can point to. A polymorphic one, such as Owner or Customer, has several. */
+function lookupTables(attribute: Attribute): string[] {
+  const control = (attribute.controls.get() as any[]).find((c) => typeof c.getEntityTypes === "function");
+  const tables: string[] = control?.getEntityTypes() ?? [];
+  return tables.length === 0 && attribute.getName() === OWNER ? OWNER_TABLES : tables;
+}
+
+/** The table of the chosen row, if the lookup could also point to another table. */
+export function polymorphicTable(attribute: Attribute): string | undefined {
+  if (inputType(attribute) !== "lookup" || lookupTables(attribute).length < 2) return undefined;
+  return attribute.getValue()?.[0]?.entityType;
+}
+
+export function canClear(attribute: Attribute): boolean {
+  return attribute.getName() !== OWNER;
+}
+
 /** Opens the standard record picker, because the panel has no supported lookup control of its own. */
 export async function pickLookup(form: Xrm.FormContext, column: string): Promise<void> {
   const attribute = getAttribute(form, column);
   if (!attribute || inputType(attribute) !== "lookup") throw new Error(`Column "${column}" is not a lookup on this form.`);
   if (isLocked(form, attribute)) throw new Error("You cannot edit this field.");
-  const control = (attribute.controls.get() as any[]).find((c) => typeof c.getEntityTypes === "function");
-  const entityTypes: string[] = control?.getEntityTypes() ?? [];
+  const entityTypes = lookupTables(attribute);
   if (entityTypes.length === 0) throw new Error("The form does not say which table this lookup uses.");
+  const current = attribute.getValue()?.[0]?.entityType;
   const picked = await Xrm.Utility.lookupObjects({
     entityTypes,
-    defaultEntityType: entityTypes[0],
+    defaultEntityType: entityTypes.includes(current) ? current : entityTypes[0],
     allowMultiSelect: false,
   } as Xrm.LookupOptions);
   if (!picked?.length) return;

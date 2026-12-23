@@ -48,6 +48,7 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 | A field required only sometimes | `contoso_justification` in `manager_review` |
 | Comparing two columns | `contoso_latebookingreason` in `travel_review` |
 | Checking that a column has a value | `contoso_overbudgetreason` in `finance_review` |
+| The record's owner, a user or a team | `ownerid` in `manager_review` |
 | Ending early | `"goTo": null` in `travel_review` |
 
 **Stages**
@@ -64,12 +65,13 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 | Choice | `eq` `neq` `in` | The choice's number, not its label |
 | Yes/No | `eq` `neq` | `true` or `false` |
 | Date | `eq` `neq` `gt` `gte` `lt` `lte` | `"2027-01-31"` |
-| Lookup | `eq` `neq` `in` | The row's GUID, which must be the same in every environment |
+| Lookup, owner | `eq` `neq` `in` | The row's GUID, which must be the same in every environment |
 
 - Combine with `all`, `any` and `not`, as deep as you like.
 - Use `otherColumn` instead of `value` to compare with another column.
 - `"op": "eq", "value": null` means empty. `neq` with `null` means it has a value.
 - An empty column is never greater, less, in, containing or beginning with anything.
+- The owner's column is `ownerid`. The GUID is a user's or a team's, and these usually differ between environments, so prefer comparing it with another column, such as `createdby`.
 - Multi-select choices, files and images are not supported.
 
 ## Good to know
@@ -78,4 +80,5 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 - **Renaming a stage:** change `name`. Existing records show the new name in views after their next move.
 - **Never change a stage's `key`.** To remove a stage, first move the records that are on it.
 - **Moving a record from a flow:** set Active Stage and Active Stage Key, and add the old stage's key to the end of Traversed Path, after a comma. To finish it, set BPF Completed On.
+- **Owner:** users can pick a user or a team, but not leave it empty. The new owner is saved with the record, or by the next stage move. A user who gives a record away may lose access to it, and then cannot move or finish it.
 - **Two people on one record:** the last save wins, as for any other column.

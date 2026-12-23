@@ -13,6 +13,10 @@ export interface FieldView {
   required: boolean;
   missing: boolean;
   readOnly: boolean;
+  /** False for a column that may be changed but never emptied, such as the owner. */
+  canClear: boolean;
+  /** For a lookup that can point to several tables: which one the chosen row is in, such as "Team". */
+  tableName?: string;
   options?: { value: number; text: string }[];
   maxLength?: number;
   /** Shown under the field: a config problem, or a value the form refused. */

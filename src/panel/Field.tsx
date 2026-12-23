@@ -33,9 +33,10 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
       <span className="ach-bpf-lookup">
         {/* A button cannot carry aria-required, so the state is part of its name. */}
         <button {...button} type="button" aria-labelledby={`${labelId} ${id}`} onClick={() => send({ kind: "pickLookup", column: field.column })}>
-          {field.value === null ? "Select a record" : String(field.value)}
+          <span className="ach-bpf-lookup-name">{field.value === null ? "Select a record" : String(field.value)}</span>
+          {field.tableName && <span className="ach-bpf-note">{field.tableName}</span>}
         </button>
-        {field.value !== null && !locked && (
+        {field.value !== null && field.canClear && !locked && (
           <button type="button" className="ach-bpf-button square" aria-label={`Clear ${field.label}`} onClick={() => set(null)}>
             ✕
           </button>

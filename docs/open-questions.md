@@ -93,6 +93,12 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 50 | Traversed Path column type | Single line of text, 4000 characters, instead of multiline. Existing multiline columns still work. |
 | 51 | Completed On column name | "BPF Completed On" (`bpfcompletedon` after the prefix). The config setting is `bpfCompletedOn`, so configs from before 0.5.0 must be changed. |
 
+## Round 8: owner field
+
+| # | Request | Decision |
+|---|---|---|
+| 52 | Support the owner as a BPF field. Extends question 5, which covered single-table lookups. | Use the column `ownerid`. It is a polymorphic lookup: the picker offers users and teams and opens on the current owner's type, and the panel shows which type the owner is. It cannot be cleared. Other polymorphic lookups, such as Customer, show the type too. Conditions compare the GUID, as for any lookup; there is none for "is a user" or "is a team". |
+
 ## Terminology and primary entity (owner, round 2)
 
 - **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.

@@ -16,7 +16,7 @@ now, and the path ahead, which updates as its values change.
 **To set up a BPF, read the [guide](docs/guide.md)** and start from the [sample config](config/sample.bpf.json).
 
 **Status:** tested in Power Apps up to 0.3.2, on desktop and in the mobile app, with one test table.
-The config check page and the narrow layout (0.4.0) have only run in local tests, not yet in Power Apps.
+The config check page and the narrow layout (0.4.0), and the owner field (0.6.0), have only run in local tests, not yet in Power Apps.
 
 | Document | Contents |
 |---|---|

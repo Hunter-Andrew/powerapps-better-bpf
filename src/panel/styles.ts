@@ -22,7 +22,8 @@ textarea.ach-bpf-input{height:88px;padding:8px;resize:vertical}
 .ach-bpf-input:disabled{background:#eceef1;color:#555b63}
 .ach-bpf-input.bad{border-color:#b10e1c;box-shadow:0 0 0 1px #b10e1c}
 .ach-bpf-lookup{flex:1;min-width:0;display:flex;gap:4px}
-.ach-bpf-lookup .ach-bpf-input{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.ach-bpf-lookup .ach-bpf-input{display:flex;align-items:center;gap:8px;white-space:nowrap;cursor:pointer}
+.ach-bpf-lookup-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @container ach-bpf (max-width:360px){.ach-bpf-field{flex-direction:column;align-items:stretch;gap:4px}.ach-bpf-label{width:auto}.ach-bpf-field .ach-bpf-input,.ach-bpf-lookup{flex:none;width:100%}.ach-bpf-lookup .ach-bpf-input{flex:1;width:auto}}
 .ach-bpf-error{width:100%;color:#b10e1c;font-size:13px;overflow-wrap:anywhere}
 .ach-bpf-problems{border:1px solid #b10e1c;border-radius:4px;color:#b10e1c;padding:8px 10px;margin:0 0 10px;font-size:13px;overflow-wrap:anywhere}

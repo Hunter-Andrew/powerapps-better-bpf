@@ -48,6 +48,7 @@
       "key": "manager_review",
       "name": "Manager review",
       "fields": [
+        { "column": "ownerid" },
         { "column": "contoso_costcenter", "requiredWhen": true },
         {
           "column": "contoso_justification",

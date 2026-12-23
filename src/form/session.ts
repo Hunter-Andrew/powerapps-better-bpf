@@ -15,8 +15,21 @@ import {
   type Position,
 } from "../core/bpf";
 import type { BPFConfig, ReadField, StageConfig } from "../core/types";
-import { getAttribute, inputType, isLocked, label, options, pickLookup, readFieldValue, readWireValue, writeWireValue } from "./fields";
+import {
+  canClear,
+  getAttribute,
+  inputType,
+  isLocked,
+  label,
+  options,
+  pickLookup,
+  polymorphicTable,
+  readFieldValue,
+  readWireValue,
+  writeWireValue,
+} from "./fields";
 import { inactiveStateFor, readStatusReasons, type StatusReasons } from "./status";
+import { tableName } from "./tables";
 
 const FORM_CREATE = 1;
 const FORM_EDITABLE = 2;
@@ -276,7 +289,8 @@ export class FormSession {
     const attribute = getAttribute(this.form, column);
     const type = attribute && inputType(attribute);
     if (!type)
-      return { column, label: column, type: "text", value: null, required: false, missing: false, readOnly: true, error: state.error };
+      return { column, label: column, type: "text", value: null, required: false, missing: false, readOnly: true, canClear: false, error: state.error };
+    const table = polymorphicTable(attribute);
     return {
       column,
       label: label(attribute, column),
@@ -285,6 +299,8 @@ export class FormSession {
       required: state.required,
       missing: state.missing,
       readOnly: readOnly || isLocked(this.form, attribute),
+      canClear: canClear(attribute),
+      tableName: table && tableName(table),
       options: options(attribute),
       maxLength: attribute.getMaxLength?.(),
       error: state.error ?? this.fieldErrors.get(column),
