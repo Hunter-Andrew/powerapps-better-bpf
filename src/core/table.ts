@@ -1,6 +1,6 @@
-import { ConditionError, evaluate } from "./conditions";
+import { comparisonsIn, ConditionError, evaluate } from "./conditions";
 import { allColumns } from "./config";
-import type { BPFConfig, Comparison, Condition, FieldKind, FieldValue, ReadField } from "./types";
+import type { BPFConfig, Condition, FieldKind, FieldValue, ReadField } from "./types";
 
 export interface TableColumn {
   label: string;
@@ -9,20 +9,13 @@ export interface TableColumn {
   type: string;
   maxLength?: number;
   options?: number[];
+  optionLabels?: Map<number, string>;
 }
 
 /** A table as it is in the environment. */
 export interface Table {
   columns: Map<string, TableColumn>;
   statusReasons: { value: number; state: number }[];
-}
-
-function comparisons(condition: Condition | boolean | undefined): Comparison[] {
-  if (condition === undefined || typeof condition === "boolean") return [];
-  if ("all" in condition) return condition.all.flatMap(comparisons);
-  if ("any" in condition) return condition.any.flatMap(comparisons);
-  if ("not" in condition) return comparisons(condition.not);
-  return [condition];
 }
 
 /** Checks a valid config against the real table. Returns every problem found, each naming the bad entry. */
@@ -46,7 +39,7 @@ export function checkAgainstTable(config: BPFConfig, table: Table): string[] {
     return column && ((column.kind ? { kind: column.kind, value: null } : { kind: "unsupported", type: column.type }) as FieldValue);
   };
   const checkCondition = (where: string, condition: Condition | boolean | undefined) => {
-    for (const comparison of comparisons(condition)) {
+    for (const comparison of comparisonsIn(condition)) {
       const column = table.columns.get(comparison.column);
       if (!column || (comparison.otherColumn && !table.columns.has(comparison.otherColumn))) continue; // Already reported.
       try {

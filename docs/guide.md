@@ -25,6 +25,11 @@ In VS Code, the schema file gives suggestions and underlines mistakes as you typ
 Open `https://<your-org>.crm.dynamics.com/WebResources/ach_/betterbpf/check.html` (your environment's own address) and choose your file.
 It names anything that does not match the table. When all is well, it gives you a `.js` file and lists the columns the form needs.
 
+To see the BPF as a diagram, open `diagram.html` at the same address and choose the same file. It shows every stage, field, condition and path.
+- **Try out values** shows the path a record with those values would take.
+- **Logical names and raw values** switches from plain wording to what the JSON says.
+- It also works without an environment: save the page to your computer (as "HTML only") and open it there. It then shows logical names only.
+
 ## 4. Add it to the form
 
 1. In your solution, add the `.js` file as a **web resource** of type JavaScript.

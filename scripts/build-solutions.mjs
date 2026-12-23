@@ -132,5 +132,6 @@ await pack({
   webResources: [
     { name: "ach_/betterbpf/form.js", title: "Better BPF: form script", content: await built("form.js") },
     { name: "ach_/betterbpf/check.html", title: "Better BPF: check a config", content: await built("check.html") },
+    { name: "ach_/betterbpf/diagram.html", title: "Better BPF: diagram of a config", content: await built("diagram.html") },
   ],
 });
