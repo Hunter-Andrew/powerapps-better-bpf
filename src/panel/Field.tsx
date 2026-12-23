@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { Command, FieldView, WireValue } from "../bridge/protocol";
+import { spotlight } from "./spotlight";
 
 interface Props {
   field: FieldView;
@@ -21,6 +22,7 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
     id,
     disabled: locked,
     className: bad ? "ach-bpf-input bad" : "ach-bpf-input",
+    "aria-labelledby": labelId,
     "aria-required": field.required || undefined,
     "aria-invalid": bad || undefined,
     "aria-describedby": field.error ? errorId : undefined,
@@ -74,10 +76,24 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
     );
   } else control = <TypedInput field={field} version={version} common={common} set={set} />;
 
+  const { formControl } = field;
+  const locate = () => {
+    send({ kind: "locate", column: field.column });
+    spotlight(formControl as string);
+  };
+  // A label must not have a button in it, so the control is tied to it by aria-labelledby instead.
+  const Label = formControl ? "span" : "label";
+
   return (
     <div className="ach-bpf-field">
-      <label id={labelId} htmlFor={id} className="ach-bpf-label">
-        {field.label}
+      <Label id={labelId} className="ach-bpf-label" {...(!formControl && { htmlFor: id })}>
+        {formControl ? (
+          <button type="button" className="ach-bpf-locate" title="Show on the form" onClick={locate}>
+            {field.label}
+          </button>
+        ) : (
+          field.label
+        )}
         {field.required && (
           <>
             {" "}
@@ -87,7 +103,7 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
             {field.type === "lookup" && <span style={{ position: "absolute", clip: "rect(0 0 0 0)", width: 1, height: 1, overflow: "hidden" }}>required</span>}
           </>
         )}
-      </label>
+      </Label>
       {control}
       {field.error && (
         <div id={errorId} className="ach-bpf-error">

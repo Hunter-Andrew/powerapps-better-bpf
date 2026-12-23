@@ -121,6 +121,12 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 |---|---|---|
 | 59 | Replace the heading "BPF" and add an icon. Changes 32 for the heading only. | "Business process flow", with a flowchart icon in a blue tile. Chosen from five prototypes. |
 
+## Round 12: finding a field
+
+| # | Request | Decision |
+|---|---|---|
+| 60 | Click a field's label to find it on the form and highlight it for 5 seconds, if the field and its section are visible. | Yes, by moving the focus to it. Its form tab must be visible too, and is opened if needed. Otherwise the label is plain text. The highlight finds the field in the page, which Microsoft does not support; if that stops working, the focus still moves. |
+
 ## Terminology and primary entity (owner, round 2)
 
 - **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.

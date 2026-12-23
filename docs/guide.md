@@ -89,4 +89,5 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 - **Never change a stage's `key`.** To remove a stage, first move the records that are on it.
 - **Moving a record from a flow:** set Active Stage and Active Stage Key, and add the old stage's key to the end of Traversed Path, after a comma. To finish it, set BPF Completed On.
 - **Owner:** users can pick a user or a team, but not leave it empty. The new owner is saved with the record, or by the next stage move. A user who gives a record away may lose access to it, and then cannot move or finish it.
+- **Finding a field:** clicking a field's label in the BPF goes to it on the form and highlights it, opening its form tab if needed. Hidden fields and fields in the form's header have no such link.
 - **Two people on one record:** the last save wins, as for any other column.

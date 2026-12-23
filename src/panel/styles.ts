@@ -18,6 +18,8 @@ export const styles = `
 .ach-bpf-body{background:#f6f7f9;border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .ach-bpf-field{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ach-bpf-label{width:108px;flex-shrink:0;font-size:13px;overflow-wrap:anywhere}
+.ach-bpf-locate{border:0;padding:0;background:none;font:inherit;color:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.ach-bpf-locate:hover{color:#0f5c9c;text-decoration:underline}
 .ach-bpf-star{color:#b10e1c}
 .ach-bpf-input{flex:1;min-width:0;height:44px;border:1px solid #858b94;border-radius:4px;padding:0 8px;font:inherit;color:inherit;background:#fff;text-align:left}
 textarea.ach-bpf-input{height:88px;padding:8px;resize:vertical}

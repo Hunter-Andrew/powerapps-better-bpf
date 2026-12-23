@@ -17,10 +17,12 @@ import {
 import type { BPFConfig, ReadField, StageConfig } from "../core/types";
 import {
   canClear,
+  formControl,
   getAttribute,
   inputType,
   isLocked,
   label,
+  locate,
   options,
   pickLookup,
   polymorphicTable,
@@ -301,6 +303,7 @@ export class FormSession {
       readOnly: readOnly || isLocked(this.form, attribute),
       canClear: canClear(attribute),
       tableName: table && tableName(table),
+      formControl: formControl(attribute),
       options: options(attribute),
       maxLength: attribute.getMaxLength?.(),
       error: state.error ?? this.fieldErrors.get(column),
@@ -323,6 +326,8 @@ export class FormSession {
   // --- What the panel asks for ---
 
   private async run(command: Command): Promise<void> {
+    // Only looks, so it is allowed at any time and leaves messages as they are.
+    if (command.kind === "locate") return locate(this.form, command.column);
     if (this.busy) return;
     this.message = null;
     try {

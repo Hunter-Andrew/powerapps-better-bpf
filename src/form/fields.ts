@@ -5,6 +5,8 @@ import type { FieldValue } from "../core/types";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Attribute = any;
 
+const TAB_OPENS_MS = 600;
+
 const pad = (n: number, width = 2) => String(n).padStart(width, "0");
 const toDate = (d: Date) => `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const toDateTime = (d: Date) => `${toDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -78,6 +80,41 @@ export function readWireValue(attribute: Attribute): WireValue {
 
 export function label(attribute: Attribute, column: string): string {
   return attribute.controls.get()[0]?.getLabel?.() || column;
+}
+
+interface Spot {
+  control: any;
+  tab: any;
+}
+
+/** Where the user can see a column on the form: its control, section and form tab must all be visible. The open tab comes first. */
+function spot(attribute: Attribute): Spot | undefined {
+  const spots: Spot[] = (attribute.controls.get() as any[]).flatMap((control) => {
+    const section = control.getParent?.();
+    const tab = section?.getParent?.();
+    // Fields in the form's header are in no section.
+    return tab && [control, section, tab].every((e) => e.getVisible?.() === true) ? [{ control, tab }] : [];
+  });
+  return spots.find(({ tab }) => isOpen(tab)) ?? spots[0];
+}
+
+const isOpen = (tab: any) => tab.getDisplayState?.() === "expanded";
+
+export function formControl(attribute: Attribute): string | undefined {
+  return spot(attribute)?.control.getName();
+}
+
+/** Moves to a column's field on the form, opening its form tab first if needed. */
+export function locate(form: Xrm.FormContext, column: string): void {
+  const attribute = getAttribute(form, column);
+  const found = attribute && spot(attribute);
+  if (!found) return;
+  const { control, tab } = found;
+  const opening = !isOpen(tab);
+  if (opening) tab.setFocus();
+  control.setFocus?.();
+  // The field may not have been drawn yet.
+  if (opening) setTimeout(() => control.setFocus?.(), TAB_OPENS_MS);
 }
 
 export function options(attribute: Attribute): { value: number; text: string }[] | undefined {
