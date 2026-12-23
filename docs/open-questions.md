@@ -93,6 +93,40 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 | 50 | Traversed Path column type | Single line of text, 4000 characters, instead of multiline. Existing multiline columns still work. |
 | 51 | Completed On column name | "BPF Completed On" (`bpfcompletedon` after the prefix). The config setting is `bpfCompletedOn`, so configs from before 0.5.0 must be changed. |
 
+## Round 8: owner field and comments
+
+| # | Request | Decision |
+|---|---|---|
+| 52 | Support the owner as a BPF field. Extends question 5, which covered single-table lookups. | Use the column `ownerid`. It is a polymorphic lookup: the picker offers users and teams and opens on the current owner's type, and the panel shows which type the owner is. It cannot be cleared. Other polymorphic lookups, such as Customer, show the type too. Conditions compare the GUID, as for any lookup; there is none for "is a user" or "is a team". |
+| 53 | Comments in the config. | A `comment` key, with any value, is allowed in every object. It is ignored, and left out of the generated script. |
+
+## Round 9: diagram
+
+| # | Question | Decision |
+|---|---|---|
+| 54 | Where does the diagram of a config live? | Its own page, `diagram.html`, beside the check page. It also opens as a plain file. |
+| 55 | How are conditions worded? | In plain words with display names, with a switch to logical names and raw values. |
+| 56 | What does a stage show? | Its fields, with their visible and required conditions. A switch hides them. |
+| 57 | What else? | Trying out values to see the path, and showing comments. Not asked for: downloading an image, a print layout. |
+
+## Round 10: lookups
+
+| # | Request | Decision |
+|---|---|---|
+| 58 | Open lookups on all records, as the form's own lookups do from their magnifying glass. If not possible, always show all records. | A lookup has a magnifying glass on the right that opens the picker on all records. The rest of the box still opens it on recent records. |
+
+## Round 11: panel heading
+
+| # | Request | Decision |
+|---|---|---|
+| 59 | Replace the heading "BPF" and add an icon. Changes 32 for the heading only. | "Business process flow", with a flowchart icon in a blue tile. Chosen from five prototypes. |
+
+## Round 12: finding a field
+
+| # | Request | Decision |
+|---|---|---|
+| 60 | Click a field's label to find it on the form and highlight it for 5 seconds, if the field and its section are visible. | Yes, by moving the focus to it. Its form tab must be visible too, and is opened if needed. Otherwise the label is plain text. The highlight finds the field in the page, which Microsoft does not support; if that stops working, the focus still moves. |
+
 ## Terminology and primary entity (owner, round 2)
 
 - **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.

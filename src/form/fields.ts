@@ -5,6 +5,8 @@ import type { FieldValue } from "../core/types";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Attribute = any;
 
+const TAB_OPENS_MS = 600;
+
 const pad = (n: number, width = 2) => String(n).padStart(width, "0");
 const toDate = (d: Date) => `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const toDateTime = (d: Date) => `${toDate(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -80,6 +82,41 @@ export function label(attribute: Attribute, column: string): string {
   return attribute.controls.get()[0]?.getLabel?.() || column;
 }
 
+interface Spot {
+  control: any;
+  tab: any;
+}
+
+/** Where the user can see a column on the form: its control, section and form tab must all be visible. The open tab comes first. */
+function spot(attribute: Attribute): Spot | undefined {
+  const spots: Spot[] = (attribute.controls.get() as any[]).flatMap((control) => {
+    const section = control.getParent?.();
+    const tab = section?.getParent?.();
+    // Fields in the form's header are in no section.
+    return tab && [control, section, tab].every((e) => e.getVisible?.() === true) ? [{ control, tab }] : [];
+  });
+  return spots.find(({ tab }) => isOpen(tab)) ?? spots[0];
+}
+
+const isOpen = (tab: any) => tab.getDisplayState?.() === "expanded";
+
+export function formControl(attribute: Attribute): string | undefined {
+  return spot(attribute)?.control.getName();
+}
+
+/** Moves to a column's field on the form, opening its form tab first if needed. */
+export function locate(form: Xrm.FormContext, column: string): void {
+  const attribute = getAttribute(form, column);
+  const found = attribute && spot(attribute);
+  if (!found) return;
+  const { control, tab } = found;
+  const opening = !isOpen(tab);
+  if (opening) tab.setFocus();
+  control.setFocus?.();
+  // The field may not have been drawn yet.
+  if (opening) setTimeout(() => control.setFocus?.(), TAB_OPENS_MS);
+}
+
 export function options(attribute: Attribute): { value: number; text: string }[] | undefined {
   const type = inputType(attribute);
   if (type !== "choice" && type !== "boolean") return undefined;
@@ -142,18 +179,45 @@ export function writeWireValue(form: Xrm.FormContext, column: string, value: Wir
   attribute.fireOnChange();
 }
 
-/** Opens the standard record picker, because the panel has no supported lookup control of its own. */
-export async function pickLookup(form: Xrm.FormContext, column: string): Promise<void> {
+/** Dataverse gives every user-owned table this column. It cannot be renamed, holds a user or a team, and is never empty. */
+const OWNER = "ownerid";
+const OWNER_TABLES = ["systemuser", "team"];
+
+/** The tables a lookup can point to. A polymorphic one, such as Owner or Customer, has several. */
+function lookupTables(attribute: Attribute): string[] {
+  const control = (attribute.controls.get() as any[]).find((c) => typeof c.getEntityTypes === "function");
+  const tables: string[] = control?.getEntityTypes() ?? [];
+  return tables.length === 0 && attribute.getName() === OWNER ? OWNER_TABLES : tables;
+}
+
+/** The table of the chosen row, if the lookup could also point to another table. */
+export function polymorphicTable(attribute: Attribute): string | undefined {
+  if (inputType(attribute) !== "lookup" || lookupTables(attribute).length < 2) return undefined;
+  return attribute.getValue()?.[0]?.entityType;
+}
+
+export function canClear(attribute: Attribute): boolean {
+  return attribute.getName() !== OWNER;
+}
+
+/**
+ * Opens the standard record picker, because the panel has no supported lookup control of its own.
+ * It starts with the user's recent records, unless all are asked for.
+ */
+export async function pickLookup(form: Xrm.FormContext, column: string, all: boolean): Promise<void> {
   const attribute = getAttribute(form, column);
   if (!attribute || inputType(attribute) !== "lookup") throw new Error(`Column "${column}" is not a lookup on this form.`);
   if (isLocked(form, attribute)) throw new Error("You cannot edit this field.");
-  const control = (attribute.controls.get() as any[]).find((c) => typeof c.getEntityTypes === "function");
-  const entityTypes: string[] = control?.getEntityTypes() ?? [];
+  const entityTypes = lookupTables(attribute);
   if (entityTypes.length === 0) throw new Error("The form does not say which table this lookup uses.");
+  const current = attribute.getValue()?.[0]?.entityType;
   const picked = await Xrm.Utility.lookupObjects({
     entityTypes,
-    defaultEntityType: entityTypes[0],
+    defaultEntityType: entityTypes.includes(current) ? current : entityTypes[0],
     allowMultiSelect: false,
+    // Without recent records the picker is said to stay empty until the user searches. A line break makes it
+    // search at once, without showing in the search box. That is a known trick, not documented behaviour.
+    ...(all && { disableMru: true, searchText: "\n" }),
   } as Xrm.LookupOptions);
   if (!picked?.length) return;
   attribute.setValue([{ id: picked[0].id, name: picked[0].name, entityType: picked[0].entityType }]);

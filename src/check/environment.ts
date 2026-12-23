@@ -1,3 +1,4 @@
+import { normaliseGuid } from "../core/conditions";
 import type { FieldKind } from "../core/types";
 import type { Table, TableColumn } from "../core/table";
 
@@ -28,11 +29,14 @@ interface Attribute {
   AttributeOf?: string | null;
   MaxLength?: number;
   Format?: string;
-  OptionSet?: { Options: { Value: number; State?: number }[] } | null;
+  OptionSet?: { Options: { Value: number; State?: number; Label?: Label }[] } | null;
 }
 
+const request = (path: string) =>
+  fetch(`/api/data/v9.2/${path}`, { headers: { Accept: "application/json", "OData-Version": "4.0", "OData-MaxVersion": "4.0" } });
+
 async function get(path: string): Promise<Attribute[]> {
-  const response = await fetch(`/api/data/v9.2/${path}`, { headers: { Accept: "application/json", "OData-Version": "4.0", "OData-MaxVersion": "4.0" } });
+  const response = await request(path);
   if (response.status === 404) throw new Error("The table does not exist in this environment.");
   if (!response.ok) throw new Error(`The table could not be read (${response.status}).`);
   return ((await response.json()) as { value: Attribute[] }).value;
@@ -65,6 +69,38 @@ export async function readTable(entity: string): Promise<Table> {
     });
   extend([...strings, ...memos], (c, a) => (c.maxLength = a.MaxLength));
   extend(dates, (c, a) => (c.kind = a.Format === "DateOnly" ? "date" : "datetime"));
-  extend([...choices, ...states, ...statuses], (c, a) => (c.options = a.OptionSet?.Options.map((o) => o.Value)));
+  extend([...choices, ...states, ...statuses], (c, a) => {
+    const list = a.OptionSet?.Options ?? [];
+    c.options = list.map((o) => o.Value);
+    c.optionLabels = new Map(list.map((o) => [o.Value, o.Label?.UserLocalizedLabel?.Label ?? String(o.Value)]));
+  });
   return { columns, statusReasons: statuses.flatMap((a) => a.OptionSet?.Options ?? []).map((o) => ({ value: o.Value, state: o.State ?? 0 })) };
+}
+
+/**
+ * Names of the rows a config refers to by GUID, by normalised GUID. A row that cannot be
+ * found or read is left out: the names only make the GUIDs easier to recognise.
+ */
+export async function readRowNames(entity: string, rows: { column: string; id: string }[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  if (rows.length === 0) return names;
+  const read = async <T>(path: string): Promise<T | null> => {
+    const response = await request(path).catch(() => null);
+    return response?.ok ? ((await response.json()) as T) : null;
+  };
+  const definition = (name: string) => `EntityDefinitions(LogicalName='${encodeURIComponent(name.replace(/'/g, "''"))}')`;
+  const lookups = await read<{ value: { LogicalName: string; Targets?: string[] }[] }>(
+    `${definition(entity)}/Attributes/Microsoft.Dynamics.CRM.LookupAttributeMetadata?$select=LogicalName,Targets`,
+  );
+  await Promise.all(
+    rows.map(async ({ column, id }) => {
+      const guid = normaliseGuid(id);
+      for (const target of lookups?.value.find((l) => l.LogicalName === column)?.Targets ?? []) {
+        const table = await read<{ EntitySetName: string; PrimaryNameAttribute: string }>(`${definition(target)}?$select=EntitySetName,PrimaryNameAttribute`);
+        const row = table?.PrimaryNameAttribute && (await read<Record<string, string>>(`${table.EntitySetName}(${guid})?$select=${table.PrimaryNameAttribute}`));
+        if (table && row && row[table.PrimaryNameAttribute]) return void names.set(guid, row[table.PrimaryNameAttribute]);
+      }
+    }),
+  );
+  return names;
 }

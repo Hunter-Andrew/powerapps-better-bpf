@@ -13,6 +13,12 @@ export interface FieldView {
   required: boolean;
   missing: boolean;
   readOnly: boolean;
+  /** False for a column that may be changed but never emptied, such as the owner. */
+  canClear: boolean;
+  /** For a lookup that can point to several tables: which one the chosen row is in, such as "Team". */
+  tableName?: string;
+  /** Name of the field's control on the form, if the user can see it there. */
+  formControl?: string;
   options?: { value: number; text: string }[];
   maxLength?: number;
   /** Shown under the field: a config problem, or a value the form refused. */
@@ -56,7 +62,10 @@ export interface Snapshot {
 
 export type Command =
   | { kind: "setValue"; column: string; value: WireValue }
-  | { kind: "pickLookup"; column: string }
+  /** all: open on all records, instead of the recent ones. */
+  | { kind: "pickLookup"; column: string; all: boolean }
+  /** Go to the field on the form. */
+  | { kind: "locate"; column: string }
   | { kind: "move"; move: Move }
   | { kind: "finish" }
   | { kind: "reactivate"; statusReason: number | null };

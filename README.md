@@ -16,7 +16,7 @@ now, and the path ahead, which updates as its values change.
 **To set up a BPF, read the [guide](docs/guide.md)** and start from the [sample config](config/sample.bpf.json).
 
 **Status:** tested in Power Apps up to 0.3.2, on desktop and in the mobile app, with one test table.
-The config check page and the narrow layout (0.4.0) have only run in local tests, not yet in Power Apps.
+The config check page and the narrow layout (0.4.0), the owner field (0.6.0), the diagram page (0.8.0), the lookup's all records button (0.9.0) and finding a field from its label (0.11.1) have only run in local tests, not yet in Power Apps.
 
 | Document | Contents |
 |---|---|
@@ -38,6 +38,7 @@ Where the mockup and the spec disagree, the spec wins.
 | `src/bridge` | Messages between the two |
 | `BPFPanel` | The PCF, a thin host around `src/panel` |
 | `src/check` | Page that checks a config against an environment |
+| `src/diagram` | Page that draws a config's stages, conditions and paths |
 | `config` | Config schema and sample |
 | `scripts` | Build steps |
 | `solutions` | The latest built solution, unmanaged and managed (`_managed`), ready to import |

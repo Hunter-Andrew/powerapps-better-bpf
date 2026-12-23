@@ -11,6 +11,7 @@ const isScalar = (v: unknown) => typeof v === "string" || typeof v === "boolean"
  * Checks a config and returns every problem found, each naming the bad entry.
  * Used by the build step and again at runtime. Unknown properties are errors:
  * a misspelt "requiredWhen" would otherwise silently drop a requirement.
+ * "comment" is allowed in every object and ignored.
  */
 export function validateConfig(input: unknown): string[] {
   const errors: string[] = [];
@@ -19,7 +20,7 @@ export function validateConfig(input: unknown): string[] {
   };
 
   const only = (where: string, value: Json, allowed: string[]) => {
-    for (const key of Object.keys(value)) if (!allowed.includes(key)) add(where, `unknown property "${key}"`);
+    for (const key of Object.keys(value)) if (key !== "comment" && !allowed.includes(key)) add(where, `unknown property "${key}"`);
   };
 
   const checkCondition = (where: string, value: unknown): void => {
@@ -166,9 +167,14 @@ export function findStage(config: BPFConfig, key: string): StageConfig | undefin
   return config.stages.find((s) => s.key === key);
 }
 
+/** The four columns that hold where a record is. */
+export function bpfColumns({ columns }: BPFConfig): string[] {
+  return [columns.activeStage, columns.activeStageKey, columns.traversedPath, columns.bpfCompletedOn];
+}
+
 /** Every column the config refers to. */
 export function allColumns(config: BPFConfig): string[] {
-  const names = new Set<string>(Object.values(config.columns));
+  const names = new Set<string>(bpfColumns(config));
   for (const stage of config.stages) {
     for (const field of stage.fields ?? [])
       [field.column, ...columnsIn(field.visibleWhen), ...columnsIn(field.requiredWhen)].forEach((c) => names.add(c));

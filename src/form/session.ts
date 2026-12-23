@@ -1,7 +1,7 @@
 import { openFormLink, type FormLink } from "../bridge/channel";
 import type { Command, FieldView, Snapshot, StageView } from "../bridge/protocol";
 import { ConditionError } from "../core/conditions";
-import { findStage } from "../core/config";
+import { bpfColumns, findStage } from "../core/config";
 import {
   backIndex,
   currentKey,
@@ -15,8 +15,23 @@ import {
   type Position,
 } from "../core/bpf";
 import type { BPFConfig, ReadField, StageConfig } from "../core/types";
-import { getAttribute, inputType, isLocked, label, options, pickLookup, readFieldValue, readWireValue, writeWireValue } from "./fields";
+import {
+  canClear,
+  formControl,
+  getAttribute,
+  inputType,
+  isLocked,
+  label,
+  locate,
+  options,
+  pickLookup,
+  polymorphicTable,
+  readFieldValue,
+  readWireValue,
+  writeWireValue,
+} from "./fields";
 import { inactiveStateFor, readStatusReasons, type StatusReasons } from "./status";
+import { tableName } from "./tables";
 
 const FORM_CREATE = 1;
 const FORM_EDITABLE = 2;
@@ -130,7 +145,7 @@ export class FormSession {
   }
 
   private missingColumns(): string[] {
-    return Object.values((this.config as BPFConfig).columns).filter((c) => !getAttribute(this.form, c));
+    return bpfColumns(this.config as BPFConfig).filter((c) => !getAttribute(this.form, c));
   }
 
   private isReadOnly(): boolean {
@@ -276,7 +291,8 @@ export class FormSession {
     const attribute = getAttribute(this.form, column);
     const type = attribute && inputType(attribute);
     if (!type)
-      return { column, label: column, type: "text", value: null, required: false, missing: false, readOnly: true, error: state.error };
+      return { column, label: column, type: "text", value: null, required: false, missing: false, readOnly: true, canClear: false, error: state.error };
+    const table = polymorphicTable(attribute);
     return {
       column,
       label: label(attribute, column),
@@ -285,6 +301,9 @@ export class FormSession {
       required: state.required,
       missing: state.missing,
       readOnly: readOnly || isLocked(this.form, attribute),
+      canClear: canClear(attribute),
+      tableName: table && tableName(table),
+      formControl: formControl(attribute),
       options: options(attribute),
       maxLength: attribute.getMaxLength?.(),
       error: state.error ?? this.fieldErrors.get(column),
@@ -307,6 +326,8 @@ export class FormSession {
   // --- What the panel asks for ---
 
   private async run(command: Command): Promise<void> {
+    // Only looks, so it is allowed at any time and leaves messages as they are.
+    if (command.kind === "locate") return locate(this.form, command.column);
     if (this.busy) return;
     this.message = null;
     try {
@@ -322,7 +343,7 @@ export class FormSession {
           break;
         case "pickLookup":
           this.fieldErrors.delete(command.column);
-          if (!this.isReadOnly()) await pickLookup(this.form, command.column);
+          if (!this.isReadOnly()) await pickLookup(this.form, command.column, command.all);
           break;
         case "move":
           await this.exclusively(() => this.move(command.move));

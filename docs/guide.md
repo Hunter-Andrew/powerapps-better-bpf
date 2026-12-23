@@ -25,6 +25,11 @@ In VS Code, the schema file gives suggestions and underlines mistakes as you typ
 Open `https://<your-org>.crm.dynamics.com/WebResources/ach_/betterbpf/check.html` (your environment's own address) and choose your file.
 It names anything that does not match the table. When all is well, it gives you a `.js` file and lists the columns the form needs.
 
+To see the BPF as a diagram, open `diagram.html` at the same address and choose the same file. It shows every stage, field, condition and path.
+- **Try out values** shows the path a record with those values would take.
+- **Logical names and raw values** switches from plain wording to what the JSON says.
+- It also works without an environment: save the page to your computer (as "HTML only") and open it there. It then shows logical names only.
+
 ## 4. Add it to the form
 
 1. In your solution, add the `.js` file as a **web resource** of type JavaScript.
@@ -48,7 +53,11 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 | A field required only sometimes | `contoso_justification` in `manager_review` |
 | Comparing two columns | `contoso_latebookingreason` in `travel_review` |
 | Checking that a column has a value | `contoso_overbudgetreason` in `finance_review` |
+| The record's owner, a user or a team | `ownerid` in `manager_review` |
 | Ending early | `"goTo": null` in `travel_review` |
+
+**Comments**
+- Any `{ }` can have a `"comment"`, as in `travel_review`. The BPF ignores it, and it is left out of the `.js` file.
 
 **Stages**
 - `next` is a stage key, `null` for the end, or a list of rules. The first rule that matches wins. The last has no `when`: it is the "otherwise".
@@ -64,12 +73,13 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 | Choice | `eq` `neq` `in` | The choice's number, not its label |
 | Yes/No | `eq` `neq` | `true` or `false` |
 | Date | `eq` `neq` `gt` `gte` `lt` `lte` | `"2027-01-31"` |
-| Lookup | `eq` `neq` `in` | The row's GUID, which must be the same in every environment |
+| Lookup, owner | `eq` `neq` `in` | The row's GUID, which must be the same in every environment |
 
 - Combine with `all`, `any` and `not`, as deep as you like.
 - Use `otherColumn` instead of `value` to compare with another column.
 - `"op": "eq", "value": null` means empty. `neq` with `null` means it has a value.
 - An empty column is never greater, less, in, containing or beginning with anything.
+- The owner's column is `ownerid`. The GUID is a user's or a team's, and these usually differ between environments, so prefer comparing it with another column, such as `createdby`.
 - Multi-select choices, files and images are not supported.
 
 ## Good to know
@@ -78,4 +88,6 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 - **Renaming a stage:** change `name`. Existing records show the new name in views after their next move.
 - **Never change a stage's `key`.** To remove a stage, first move the records that are on it.
 - **Moving a record from a flow:** set Active Stage and Active Stage Key, and add the old stage's key to the end of Traversed Path, after a comma. To finish it, set BPF Completed On.
+- **Owner:** users can pick a user or a team, but not leave it empty. The new owner is saved with the record, or by the next stage move. A user who gives a record away may lose access to it, and then cannot move or finish it.
+- **Finding a field:** clicking a field's label in the BPF goes to it on the form and highlights it, opening its form tab if needed. Hidden fields and fields in the form's header have no such link.
 - **Two people on one record:** the last save wins, as for any other column.

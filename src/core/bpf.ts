@@ -1,6 +1,6 @@
 import { ConditionError, evaluate, isEmpty } from "./conditions";
 import { findStage } from "./config";
-import type { FieldConfig, BPFConfig, ReadField, StageConfig } from "./types";
+import type { FieldConfig, BPFConfig, NextRule, ReadField, StageConfig } from "./types";
 
 /** Where a record is, as stored on it. */
 export interface Position {
@@ -27,11 +27,21 @@ export function currentKey(config: BPFConfig, position: Position): string {
   return position.activeStageKey?.trim() || config.startStage;
 }
 
+/** The rules for leaving a stage. A fixed "next" is the same as a single "otherwise". */
+export function nextRules(stage: StageConfig): NextRule[] {
+  return Array.isArray(stage.next) ? stage.next : [{ goTo: stage.next }];
+}
+
+/** Which of the stage's rules applies now. Throws ConditionError. */
+export function matchingRule(stage: StageConfig, readField: ReadField): number {
+  const index = nextRules(stage).findIndex((rule) => rule.when === undefined || evaluate(rule.when, readField));
+  if (index < 0) throw new ConditionError(`Stage "${stage.key}" has no "otherwise" rule.`);
+  return index;
+}
+
 /** The next stage by the current rules, or null at the end. Throws ConditionError. */
 export function nextStageKey(stage: StageConfig, readField: ReadField): string | null {
-  if (!Array.isArray(stage.next)) return stage.next;
-  for (const rule of stage.next) if (rule.when === undefined || evaluate(rule.when, readField)) return rule.goTo;
-  throw new ConditionError(`Stage "${stage.key}" has no "otherwise" rule.`);
+  return nextRules(stage)[matchingRule(stage, readField)].goTo;
 }
 
 /** Stages after the current one. If a rule cannot be evaluated the path stops there, with the reason. */

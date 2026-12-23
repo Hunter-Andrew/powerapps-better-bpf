@@ -19,9 +19,9 @@ export function normaliseGuid(id: string): string {
   return id.replace(/[{}]/g, "").toLowerCase();
 }
 
-const GUID = /^\{?[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\}?$/i;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const DATE_TIME_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+export const GUID = /^\{?[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\}?$/i;
+export const DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const DATE_TIME_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 export function isEmpty(field: FieldValue): boolean {
   if (field.kind === "unsupported") return false;
@@ -158,10 +158,15 @@ export function evaluate(condition: Condition | boolean, readField: ReadField): 
   return compare(condition, readField);
 }
 
-export function columnsIn(condition: Condition | boolean | undefined): string[] {
+/** Every single comparison in a condition, however deeply nested. */
+export function comparisonsIn(condition: Condition | boolean | undefined): Comparison[] {
   if (condition === undefined || typeof condition === "boolean") return [];
-  if ("all" in condition) return condition.all.flatMap(columnsIn);
-  if ("any" in condition) return condition.any.flatMap(columnsIn);
-  if ("not" in condition) return columnsIn(condition.not);
-  return condition.otherColumn === undefined ? [condition.column] : [condition.column, condition.otherColumn];
+  if ("all" in condition) return condition.all.flatMap(comparisonsIn);
+  if ("any" in condition) return condition.any.flatMap(comparisonsIn);
+  if ("not" in condition) return comparisonsIn(condition.not);
+  return [condition];
+}
+
+export function columnsIn(condition: Condition | boolean | undefined): string[] {
+  return comparisonsIn(condition).flatMap((c) => (c.otherColumn === undefined ? [c.column] : [c.column, c.otherColumn]));
 }
