@@ -57,7 +57,7 @@ export function validateConfig(input: unknown): string[] {
   only("config", input, ["$schema", "primaryEntityLogicalName", "columns", "finish", "startStage", "stages"]);
   if (!isText(input.primaryEntityLogicalName)) add("config", `"primaryEntityLogicalName" is missing`);
 
-  const columnNames = ["activeStage", "activeStageKey", "traversedPath", "completedOn"];
+  const columnNames = ["activeStage", "activeStageKey", "traversedPath", "bpfCompletedOn"];
   if (!isObject(input.columns)) add("columns", "is missing");
   else {
     only("columns", input.columns, columnNames);

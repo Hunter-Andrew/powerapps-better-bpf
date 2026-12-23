@@ -84,7 +84,7 @@ export class FormSession {
     form.data.entity.addOnSave(this.onSave);
     form.data.addOnLoad?.(this.onDataLoad);
     this.lastFormType = form.ui.getFormType();
-    if (this.lastFormType === FORM_INACTIVE || (config && getAttribute(form, config.columns.completedOn)?.getValue())) void this.readState();
+    if (this.lastFormType === FORM_INACTIVE || (config && getAttribute(form, config.columns.bpfCompletedOn)?.getValue())) void this.readState();
     // Catches what raises no event: values set by other scripts, locked fields, saves, business rules.
     this.timers.push(setInterval(() => (!this.isUnwatched() || this.restoreSubmitModes) && this.publish(), POLL_MS));
     this.timers.push(setInterval(() => !this.isUnwatched() && this.link.send({ type: "ping" }), PING_MS));
@@ -172,7 +172,7 @@ export class FormSession {
   }
 
   private isCompleted(): boolean {
-    if (!getAttribute(this.form, (this.config as BPFConfig).columns.completedOn)?.getValue()) return false;
+    if (!getAttribute(this.form, (this.config as BPFConfig).columns.bpfCompletedOn)?.getValue()) return false;
     return !this.isReactivated();
   }
 
@@ -375,7 +375,7 @@ export class FormSession {
     if (move.kind === "back" && this.isCompleted()) throw new Error("This BPF is already complete.");
 
     const reopening = move.kind === "setActive" && this.isCompleted() && move.index === parsePath(position.traversedPath).length;
-    const changes: [string, unknown][] = [[columns.completedOn, null]];
+    const changes: [string, unknown][] = [[columns.bpfCompletedOn, null]];
     if (!reopening) {
       const to = planMove(config, position, move, this.read);
       changes.push([columns.activeStageKey, to.stage.key], [columns.activeStage, to.stage.name], [columns.traversedPath, to.traversedPath || null]);
@@ -396,7 +396,7 @@ export class FormSession {
       [columns.activeStage, stage.name],
     ];
     if (!config.finish?.deactivate) {
-      await this.saveWith([...here, [columns.completedOn, new Date()]]);
+      await this.saveWith([...here, [columns.bpfCompletedOn, new Date()]]);
       this.attempted = false;
       return;
     }
@@ -408,7 +408,7 @@ export class FormSession {
     this.attempted = false;
     // Completion and status go in one update, so the record cannot end up with only one of them.
     await Xrm.WebApi.updateRecord(entity, this.recordId(), {
-      [columns.completedOn]: new Date().toISOString(),
+      [columns.bpfCompletedOn]: new Date().toISOString(),
       statecode: state,
       statuscode: status,
     });
@@ -424,7 +424,7 @@ export class FormSession {
     if (statusReason !== null && !allowed.includes(statusReason)) throw new Error("Choose one of the status reasons.");
     const status = statusReason ?? this.statusReasons?.defaultActive;
     await Xrm.WebApi.updateRecord(config.primaryEntityLogicalName, this.recordId(), {
-      [config.columns.completedOn]: null,
+      [config.columns.bpfCompletedOn]: null,
       statecode: 0,
       // Without a status reason, Dataverse uses the active state's default.
       ...(status !== undefined && { statuscode: status }),
@@ -496,9 +496,9 @@ export class FormSession {
   /** After a reactivation from the command bar the old completion date is still there. The next save removes it. */
   private clearOldCompletion(): void {
     if (!this.config || this.configProblems.length > 0 || this.missingColumns().length > 0) return;
-    const { completedOn } = this.config.columns;
-    if (!this.isReactivated() || !getAttribute(this.form, completedOn).getValue()) return;
-    this.restoreSubmitModes = this.write([[completedOn, null]]);
+    const { bpfCompletedOn } = this.config.columns;
+    if (!this.isReactivated() || !getAttribute(this.form, bpfCompletedOn).getValue()) return;
+    this.restoreSubmitModes = this.write([[bpfCompletedOn, null]]);
   }
 
   private async checkStatusReason(): Promise<void> {

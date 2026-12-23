@@ -85,7 +85,7 @@ export function checkAgainstTable(config: BPFConfig, table: Table): string[] {
   holds("activeStage", ["String"], longest(config.stages.map((s) => s.name)), "the longest stage name");
   holds("activeStageKey", ["String"], longest(keys), "the longest stage key");
   holds("traversedPath", ["Memo", "String"], keys.join(",").length, "a path through every stage");
-  holds("completedOn", ["DateTime"]);
+  holds("bpfCompletedOn", ["DateTime"]);
 
   const status = config.finish?.statusReason;
   if (config.finish?.deactivate && status !== undefined) {

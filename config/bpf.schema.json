@@ -25,7 +25,7 @@
         "activeStage",
         "activeStageKey",
         "traversedPath",
-        "completedOn"
+        "bpfCompletedOn"
       ],
       "properties": {
         "activeStage": {
@@ -41,9 +41,9 @@
         "traversedPath": {
           "type": "string",
           "minLength": 1,
-          "description": "Multiline text column. The keys of past stages, separated by commas."
+          "description": "Text column. The keys of past stages, separated by commas."
         },
-        "completedOn": {
+        "bpfCompletedOn": {
           "type": "string",
           "minLength": 1,
           "description": "Date and time column. When the BPF was finished."
