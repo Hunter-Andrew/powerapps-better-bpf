@@ -1,5 +1,5 @@
 import { openFormLink, type FormLink } from "../bridge/channel";
-import type { Command, FieldView, Snapshot, StageView } from "../bridge/protocol";
+import type { Command, FieldView, Snapshot, StageView, WireValue } from "../bridge/protocol";
 import { ConditionError } from "../core/conditions";
 import { bpfColumns, findStage } from "../core/config";
 import {
@@ -48,6 +48,14 @@ function messageOf(error: unknown): string {
   return typeof message === "string" && message ? message : String(error);
 }
 
+/** A value from the panel that the form refused. */
+interface Rejection {
+  value: WireValue;
+  error: string;
+  /** What the form held instead. Once that changes, the refused value no longer matters. */
+  formValue: WireValue;
+}
+
 /** Runs the BPF for one load of one form, and serves its panels. */
 export class FormSession {
   private readonly link: FormLink;
@@ -58,7 +66,7 @@ export class FormSession {
     this.clearOldCompletion();
   };
   private readonly watched: { removeOnChange(handler: () => void): void }[] = [];
-  private readonly fieldErrors = new Map<string, string>();
+  private readonly rejections = new Map<string, Rejection>();
   private readonly read: ReadField = (column) => readFieldValue(this.form, column);
 
   private lastHeard = Date.now();
@@ -69,6 +77,8 @@ export class FormSession {
   private busy = false;
   /** Whether the record is inactive, as last read from the server. Null until read; then the form type decides. */
   private inactive: boolean | null = null;
+  /** The record was inactive and became active while this form was open. */
+  private sawReactivation = false;
   private lastFormType: number;
   private lastStateCheck = 0;
   private readonly onDataLoad = () => void this.readState();
@@ -175,7 +185,9 @@ export class FormSession {
     this.lastStateCheck = Date.now();
     try {
       const record = await Xrm.WebApi.retrieveRecord(this.config.primaryEntityLogicalName, id, "?$select=statecode");
-      this.inactive = record.statecode !== 0;
+      const inactive = record.statecode !== 0;
+      if (this.isInactive() && !inactive) this.sawReactivation = true;
+      this.inactive = inactive;
     } catch {
       this.inactive = null; // Fall back on the form type.
     }
@@ -293,11 +305,13 @@ export class FormSession {
     if (!type)
       return { column, label: column, type: "text", value: null, required: false, missing: false, readOnly: true, canClear: false, error: state.error };
     const table = polymorphicTable(attribute);
+    const rejection = this.rejection(column);
     return {
       column,
       label: label(attribute, column),
       type,
-      value: readWireValue(attribute),
+      // A refused value stays on show, so the user can see what to correct.
+      value: rejection ? rejection.value : readWireValue(attribute),
       required: state.required,
       missing: state.missing,
       readOnly: readOnly || isLocked(this.form, attribute),
@@ -306,8 +320,32 @@ export class FormSession {
       formControl: formControl(attribute),
       options: options(attribute),
       maxLength: attribute.getMaxLength?.(),
-      error: state.error ?? this.fieldErrors.get(column),
+      error: state.error ?? rejection?.error,
     };
+  }
+
+  /** The value the form last refused for a column, unless the form has been given another since or the user can no longer correct it. */
+  private rejection(column: string): Rejection | undefined {
+    const rejection = this.rejections.get(column);
+    if (!rejection) return undefined;
+    const attribute = getAttribute(this.form, column);
+    if (attribute && !isLocked(this.form, attribute) && readWireValue(attribute) === rejection.formValue) return rejection;
+    this.rejections.delete(column);
+    return undefined;
+  }
+
+  private setValue(column: string, value: WireValue): void {
+    this.rejections.delete(column);
+    if (this.isReadOnly()) return;
+    const attribute = getAttribute(this.form, column);
+    const before = attribute && readWireValue(attribute);
+    try {
+      writeWireValue(this.form, column, value);
+    } catch (e) {
+      // If the form took the value, the error came from an on-change handler, which correcting the value may not solve.
+      if (!attribute || isLocked(this.form, attribute) || readWireValue(attribute) !== before) throw e;
+      this.rejections.set(column, { value, error: messageOf(e), formValue: before });
+    }
   }
 
   /** Why the current stage cannot be left forwards, or null. */
@@ -315,9 +353,11 @@ export class FormSession {
     const fields = stageFields(stage, this.read);
     const broken = fields.find((f) => f.error);
     if (broken) return `This stage has a setup problem. ${broken.error}`;
+    const name = (f: FieldState) => label(getAttribute(this.form, f.column), f.column);
+    const rejected = fields.filter((f) => this.rejection(f.column));
+    if (rejected.length > 0) return `Correct: ${rejected.map(name).join(", ")}.`;
     const missing = fields.filter((f) => f.missing);
     if (missing.length === 0) return null;
-    const name = (f: FieldState) => label(getAttribute(this.form, f.column), f.column);
     const locked = missing.filter((f) => isLocked(this.form, getAttribute(this.form, f.column)));
     const text = `Fill in: ${missing.map(name).join(", ")}.`;
     return locked.length ? `${text} You cannot edit ${locked.map(name).join(", ")}, so someone with access must do it.` : text;
@@ -333,16 +373,10 @@ export class FormSession {
     try {
       switch (command.kind) {
         case "setValue":
-          this.fieldErrors.delete(command.column);
-          if (this.isReadOnly()) break;
-          try {
-            writeWireValue(this.form, command.column, command.value);
-          } catch (e) {
-            this.fieldErrors.set(command.column, messageOf(e));
-          }
+          this.setValue(command.column, command.value);
           break;
         case "pickLookup":
-          this.fieldErrors.delete(command.column);
+          this.rejections.delete(command.column);
           if (!this.isReadOnly()) await pickLookup(this.form, command.column, command.all);
           break;
         case "move":
@@ -514,11 +548,16 @@ export class FormSession {
     ]);
   }
 
-  /** After a reactivation from the command bar the old completion date is still there. The next save removes it. */
+  /**
+   * After a reactivation from the command bar the old completion date is still there. The next save removes it.
+   * Only if this form saw it happen: otherwise a flow may have set the date without deactivating the record, or
+   * the record may have been finished before the config deactivated records. Those keep it until a stage button is used.
+   */
   private clearOldCompletion(): void {
     if (!this.config || this.configProblems.length > 0 || this.missingColumns().length > 0) return;
     const { bpfCompletedOn } = this.config.columns;
-    if (!this.isReactivated() || !getAttribute(this.form, bpfCompletedOn).getValue()) return;
+    if (!this.sawReactivation || !this.isReactivated() || !getAttribute(this.form, bpfCompletedOn).getValue()) return;
+    this.sawReactivation = false;
     this.restoreSubmitModes = this.write([[bpfCompletedOn, null]]);
   }
 

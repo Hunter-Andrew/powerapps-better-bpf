@@ -13,10 +13,9 @@ async function readName(entity: string): Promise<string | null> {
 export function tableName(entity: string): string | undefined {
   if (!names.has(entity)) {
     names.set(entity, undefined);
-    readName(entity).then(
-      (name) => names.set(entity, name),
-      () => names.set(entity, null), // Only a hint for the user, so it is not worth an error.
-    );
+    readName(entity)
+      .then((name) => names.set(entity, name))
+      .catch(() => names.set(entity, null)); // Only a hint for the user, so it is not worth an error.
   }
   return names.get(entity) ?? undefined;
 }

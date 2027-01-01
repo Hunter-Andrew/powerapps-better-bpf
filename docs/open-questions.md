@@ -127,6 +127,18 @@ Raised by the owner during the spike. Applied in 0.2.0. Rounds above keep the ol
 |---|---|---|
 | 60 | Click a field's label to find it on the form and highlight it for 5 seconds, if the field and its section are visible. | Yes, by moving the focus to it. Its form tab must be visible too, and is opened if needed. Otherwise the label is plain text. The highlight finds the field in the page, which Microsoft does not support; if that stops working, the focus still moves. |
 
+## Round 13: fixes in 0.12.0
+
+The owner asked for these fixes; the details are Claude's.
+
+| # | Question | Decision |
+|---|---|---|
+| 61 | What happens to a value the form refuses, such as a number above the maximum? | It stays on show with the reason, and blocks Next and Finish in that stage until corrected. It is forgotten if the field gets another value on the form, or is locked. |
+| 62 | When is an old completion date removed from an active record? Changes 37. | By the next save only if the open form saw the record being reactivated. Otherwise by the next stage button, so an ordinary save cannot wipe a date set by a flow, or from before `deactivate` was turned on. Such records still show as reopened. |
+| 63 | May the BPF's own four columns be fields in a stage? | No. The config is refused. |
+| 64 | Does the check page look at forms? | Yes, at published main forms that have the On Load handler: columns, handler settings and the BPF Panel. Problems do not hold back the `.js` file. |
+| 65 | Automated tests | Back on the main line, and run on GitHub with the lint, type check and build. |
+
 ## Terminology and primary entity (owner, round 2)
 
 - **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.

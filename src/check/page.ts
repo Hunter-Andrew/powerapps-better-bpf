@@ -1,8 +1,9 @@
 import { allColumns, validateConfig } from "../core/config";
+import { checkForm } from "../core/form";
 import { configScript } from "../core/script";
 import { checkAgainstTable } from "../core/table";
 import type { BPFConfig } from "../core/types";
-import { readTable } from "./environment";
+import { readForms, readTable } from "./environment";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const result = element("result");
@@ -14,6 +15,21 @@ function show(title: string, items: string[], kind: "good" | "bad" | "" = "bad")
   const list = document.createElement("ul");
   for (const item of items) list.appendChild(document.createElement("li")).textContent = item;
   result.append(heading, list);
+}
+
+/** The script can be downloaded whatever this finds: a form is often set up only afterwards. */
+async function showForms(config: BPFConfig): Promise<void> {
+  let forms;
+  try {
+    forms = (await readForms(config.primaryEntityLogicalName)).filter((f) => f.handler);
+  } catch (e) {
+    return show("The forms were not checked", [(e as Error).message]);
+  }
+  if (forms.length === 0) show("No published form runs the BPF yet", ["Set one up and publish it, then choose the file again to check it."], "");
+  for (const form of forms) {
+    const problems = checkForm(config, form);
+    show(problems.length ? `Fix these on the form "${form.name}", then publish it` : `The form "${form.name}" has what the BPF needs`, problems, problems.length ? "bad" : "good");
+  }
 }
 
 async function check(file: File): Promise<void> {
@@ -38,6 +54,7 @@ async function check(file: File): Promise<void> {
   link.href = URL.createObjectURL(new Blob([configScript(config, file.name)], { type: "text/javascript" }));
   result.append(link);
   show("These columns must be on the form (they can be hidden)", allColumns(config).map((c) => `${table.columns.get(c)?.label} (${c})`), "");
+  await showForms(config);
 }
 
 element("where").textContent = location.host;
