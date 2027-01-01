@@ -2,7 +2,7 @@ import type { BPFForm } from "../core/form";
 import { normaliseGuid } from "../core/conditions";
 import { lostRecordsQuery, type StageCount } from "../core/records";
 import type { BPFConfig, FieldKind } from "../core/types";
-import type { Table, TableColumn } from "../core/table";
+import type { Table, TableColumn, TableView } from "../core/table";
 
 const KINDS: Record<string, FieldKind> = {
   String: "text",
@@ -30,6 +30,7 @@ interface Attribute {
   DisplayName?: Label;
   AttributeOf?: string | null;
   MaxLength?: number;
+  Targets?: string[];
   Format?: string;
   OptionSet?: { Options: { Value: number; State?: number; Label?: Label }[] } | null;
 }
@@ -47,12 +48,24 @@ async function get(path: string): Promise<Attribute[]> {
   return ((await response.json()) as { value: Attribute[] }).value;
 }
 
-/** Reads a table's columns with the signed-in user's own access. Changes nothing. */
-export async function readTable(entity: string): Promise<Table> {
+/** Reads the system views a config names. One that does not exist is left out. */
+async function readViews(config: BPFConfig): Promise<Map<string, TableView>> {
+  const ids = new Set(config.stages.flatMap((s) => s.fields ?? []).flatMap((f) => (f.view ? [normaliseGuid(f.view)] : [])));
+  if (ids.size === 0) return new Map();
+  const filter = [...ids].map((id) => `savedqueryid eq ${id}`).join(" or ");
+  const response = await request(`savedqueries?$select=savedqueryid,name,returnedtypecode,statecode&$filter=${encodeURIComponent(filter)}`);
+  if (!response.ok) throw new Error(`The views could not be read (${response.status}).`);
+  const { value } = (await response.json()) as { value: { savedqueryid: string; name: string; returnedtypecode: string; statecode: number }[] };
+  return new Map(value.map((v) => [normaliseGuid(v.savedqueryid), { name: v.name, table: v.returnedtypecode, active: v.statecode === 0 }]));
+}
+
+/** Reads a config's table, and the views it names, with the signed-in user's own access. Changes nothing. */
+export async function readTable(config: BPFConfig): Promise<Table> {
+  const entity = config.primaryEntityLogicalName;
   const attributes = `EntityDefinitions(LogicalName='${quoted(entity)}')/Attributes`;
   const typed = (type: string, select: string) => get(`${attributes}/Microsoft.Dynamics.CRM.${type}AttributeMetadata?$select=LogicalName${select}`);
   const options = "&$expand=OptionSet($select=Options)";
-  const [all, strings, memos, dates, choices, states, statuses] = await Promise.all([
+  const [all, strings, memos, dates, choices, states, statuses, lookups, views] = await Promise.all([
     get(`${attributes}?$select=LogicalName,AttributeType,AttributeTypeName,DisplayName,AttributeOf`),
     typed("String", ",MaxLength"),
     typed("Memo", ",MaxLength"),
@@ -60,6 +73,8 @@ export async function readTable(entity: string): Promise<Table> {
     typed("Picklist", options),
     typed("State", options),
     typed("Status", options),
+    typed("Lookup", ",Targets"),
+    readViews(config),
   ]);
   const columns = new Map<string, TableColumn>();
   for (const a of all) {
@@ -73,13 +88,14 @@ export async function readTable(entity: string): Promise<Table> {
       if (column) change(column, a);
     });
   extend([...strings, ...memos], (c, a) => (c.maxLength = a.MaxLength));
+  extend(lookups, (c, a) => (c.targets = a.Targets));
   extend(dates, (c, a) => (c.kind = a.Format === "DateOnly" ? "date" : "datetime"));
   extend([...choices, ...states, ...statuses], (c, a) => {
     const list = a.OptionSet?.Options ?? [];
     c.options = list.map((o) => o.Value);
     c.optionLabels = new Map(list.map((o) => [o.Value, o.Label?.UserLocalizedLabel?.Label ?? String(o.Value)]));
   });
-  return { columns, statusReasons: statuses.flatMap((a) => a.OptionSet?.Options ?? []).map((o) => ({ value: o.Value, state: o.State ?? 0 })) };
+  return { columns, views, statusReasons: statuses.flatMap((a) => a.OptionSet?.Options ?? []).map((o) => ({ value: o.Value, state: o.State ?? 0 })) };
 }
 
 /**

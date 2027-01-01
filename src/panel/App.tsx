@@ -208,7 +208,7 @@ function Stage({ stage, snapshot, version, open, toggle, send }: StageProps): Re
       {open && (
         <div className="ach-bpf-body" id={bodyId}>
           {stage.fields.map((f) => (
-            <Field key={f.column} field={f} highlight={current && snapshot.showMissing} disabled={busy} version={version} send={send} />
+            <Field key={f.column} stage={stage.key} field={f} highlight={current && snapshot.showMissing} disabled={busy} version={version} send={send} />
           ))}
           {stage.fields.length === 0 && (
             <span className="ach-bpf-note">{stage.known ? "No fields in this stage." : "This stage is not in the BPF."}</span>

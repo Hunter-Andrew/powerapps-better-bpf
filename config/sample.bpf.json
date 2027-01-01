@@ -19,6 +19,7 @@
         { "column": "contoso_description" },
         {
           "column": "contoso_vendor",
+          "view": "22222222-3333-4444-5555-666666666666",
           "visibleWhen": { "column": "contoso_requesttype", "op": "in", "value": [1, 2] },
           "requiredWhen": { "column": "contoso_amount", "op": "gte", "value": 1000 }
         }

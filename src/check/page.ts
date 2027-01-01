@@ -54,7 +54,7 @@ async function check(file: File): Promise<void> {
   const problems = validateConfig(config);
   if (problems.length) return show("Fix these, then choose the file again", problems);
 
-  const table = await readTable(config.primaryEntityLogicalName);
+  const table = await readTable(config);
   const mismatches = checkAgainstTable(config, table);
   if (mismatches.length) return show("Fix these, then choose the file again", mismatches);
 

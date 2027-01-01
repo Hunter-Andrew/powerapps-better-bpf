@@ -99,6 +99,8 @@ export function tryOut(config: BPFConfig, read: ReadField): Trial {
       if (!(e instanceof ConditionError)) throw e; // pathAhead already reports it.
     }
   }
-  const fields = new Map(config.stages.map((s) => [s.key, new Map(stageFields(s, read).map((f) => [f.column, f]))]));
+  // A column's type may be a guess here, so whether its view fits is left to the check against the table.
+  const withoutViews = (s: StageConfig): StageConfig => ({ ...s, fields: s.fields?.map((f) => ({ ...f, view: undefined })) });
+  const fields = new Map(config.stages.map((s) => [s.key, new Map(stageFields(withoutViews(s), read).map((f) => [f.column, f]))]));
   return { stages, rules, fields, error: ahead.error };
 }

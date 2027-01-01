@@ -41,7 +41,7 @@ async function load(file: File): Promise<Loaded> {
   if (location.protocol === "file:") note = "Showing logical names. Open this page in your environment to see display names.";
   else
     try {
-      table = await readTable(config.primaryEntityLogicalName);
+      table = await readTable(config);
     } catch (e) {
       note = `Showing logical names. ${(e as Error).message}`;
     }

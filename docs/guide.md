@@ -54,6 +54,7 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 | A branch with nested conditions | `next` in `manager_review` |
 | A field that shows only sometimes | `contoso_vendor` in `intake` |
 | A field required only sometimes | `contoso_justification` in `manager_review` |
+| A lookup limited to a view | `contoso_vendor` in `intake` |
 | Comparing two columns | `contoso_latebookingreason` in `travel_review` |
 | Checking that a column has a value | `contoso_overbudgetreason` in `finance_review` |
 | The record's owner, a user or a team | `ownerid` in `manager_review` |
@@ -66,6 +67,11 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 - `next` is a stage key, `null` for the end, or a list of rules. The first rule that matches wins. The last has no `when`: it is the "otherwise".
 - The four columns from step 1 cannot be fields: only the stage buttons may change them.
 - `visibleWhen` left out means always. `requiredWhen` left out means never. A hidden field is never required.
+- `view`, on a lookup, lets users pick only that view's records. Left out, they can pick any.
+  - Use the GUID of a **system view** of the table the lookup points to, not a personal one. Open the view in the app: the GUID follows `viewid=` in the address.
+  - The view must exist with the same GUID in every environment, so create it once and deploy it in your solution.
+  - A lookup that can hold several tables, such as the owner, then offers only the view's table.
+  - It does not affect the field on the form, and the form's own view and filters do not affect the BPF.
 - `finish` decides whether finishing makes the record inactive, and with which status reason.
 
 **Conditions**

@@ -1,4 +1,4 @@
-import { comparisonsIn, ConditionError, evaluate } from "./conditions";
+import { comparisonsIn, ConditionError, evaluate, normaliseGuid } from "./conditions";
 import { allColumns } from "./config";
 import type { BPFConfig, Condition, FieldKind, FieldValue, ReadField } from "./types";
 
@@ -10,12 +10,24 @@ export interface TableColumn {
   maxLength?: number;
   options?: number[];
   optionLabels?: Map<number, string>;
+  /** The tables a lookup can point to. */
+  targets?: string[];
+}
+
+/** A system view. */
+export interface TableView {
+  name: string;
+  /** The table whose records it lists. */
+  table: string;
+  active: boolean;
 }
 
 /** A table as it is in the environment. */
 export interface Table {
   columns: Map<string, TableColumn>;
   statusReasons: { value: number; state: number }[];
+  /** The views the config names, by normalised GUID. */
+  views: Map<string, TableView>;
 }
 
 /** Checks a valid config against the real table. Returns every problem found, each naming the bad entry. */
@@ -60,6 +72,14 @@ export function checkAgainstTable(config: BPFConfig, table: Table): string[] {
       const where = `Stage "${stage.key}", field "${field.column}"`;
       const column = table.columns.get(field.column);
       if (column && !column.kind) add(`${where}: columns of type ${column.type} cannot be shown in the BPF.`);
+      if (field.view && column?.kind) {
+        const view = table.views.get(normaliseGuid(field.view));
+        if (column.kind !== "lookup") add(`${where}: only a lookup can have a "view".`);
+        else if (!view) add(`${where}: there is no system view "${field.view}" in this environment. Personal views cannot be used.`);
+        else if (!view.active) add(`${where}: the view "${view.name}" is turned off.`);
+        else if (column.targets?.length && !column.targets.includes(view.table))
+          add(`${where}: the view "${view.name}" lists "${view.table}", but this lookup is for ${column.targets.map((t) => `"${t}"`).join(" or ")}.`);
+      }
       checkCondition(`${where}, visibleWhen`, field.visibleWhen);
       checkCondition(`${where}, requiredWhen`, field.requiredWhen);
     }

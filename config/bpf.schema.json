@@ -130,6 +130,11 @@
                   "minLength": 1,
                   "description": "Logical name of a column on the table. It must be on the form. The owner is ownerid. Not one of the four columns above."
                 },
+                "view": {
+                  "type": "string",
+                  "pattern": "^\\{?[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\\}?$",
+                  "description": "For a lookup only. GUID of a system view of the table it points to. Users can pick only the view's records."
+                },
                 "visibleWhen": {
                   "description": "When the field shows. Left out: always.",
                   "anyOf": [

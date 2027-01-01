@@ -16,7 +16,7 @@ now, and the path ahead, which updates as its values change.
 **To set up a BPF, read the [guide](docs/guide.md)** and start from the [sample config](config/sample.bpf.json).
 
 **Status:** tested in Power Apps up to 0.3.2, on desktop and in the mobile app, with one test table.
-The config check page and the narrow layout (0.4.0), the owner field (0.6.0), the diagram page (0.8.0), the lookup's all records button (0.9.0) and finding a field from its label (0.11.1), and the handling of refused values, the completion date the form check (0.12.0), and the record check (0.13.0) have only run in local tests, not yet in Power Apps. The [test script](docs/test-script.md) covers them.
+The config check page and the narrow layout (0.4.0), the owner field (0.6.0), the diagram page (0.8.0), the lookup's all records button (0.9.0) and finding a field from its label (0.11.1), and the handling of refused values, the completion date and the form check (0.12.0), the record check (0.13.0), and lookup views (0.14.0) have only run in local tests, not yet in Power Apps. The [test script](docs/test-script.md) covers them.
 
 | Document | Contents |
 |---|---|

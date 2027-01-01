@@ -27,6 +27,7 @@ describe("validateConfig", () => {
     ["unreachable stage", (c) => c.stages.push({ key: "lost", name: "Lost", next: null }), /"lost": can never be reached/],
     ["loop", (c) => (c.stages[5].next = "intake"), /loop back.*intake -> manager_review/],
     ["misspelt rule", (c) => (c.stages[0].fields[0].requireWhen = true), /field "ach_requesttype": unknown property "requireWhen"/],
+    ["view that is not a GUID", (c) => (c.stages[0].fields[0].view = "Active vendors"), /field "ach_requesttype": "view" must be the GUID/],
     ["bad operator", (c) => (c.stages[1].fields[0].requiredWhen.op = ">"), /field "ach_justification", requiredWhen: "op"/],
     ["value and otherColumn", (c) => (c.stages[1].fields[0].requiredWhen.otherColumn = "x"), /exactly one/],
     ["empty group", (c) => (c.stages[1].fields[0].requiredWhen = { all: [] }), /at least one condition/],

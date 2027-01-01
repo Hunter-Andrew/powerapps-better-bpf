@@ -24,6 +24,7 @@ it.each<[string, (c: any) => void]>([
   ["comma in key", (c) => (c.stages[0].key = "a,b")],
   ["missing next", (c) => delete c.stages[0].next],
   ["misspelt rule", (c) => (c.stages[0].fields[0].requireWhen = true)],
+  ["view that is not a GUID", (c) => (c.stages[0].fields[0].view = "Active vendors")],
   ["bad operator", (c) => (c.stages[1].fields[0].requiredWhen.op = ">")],
   ["value and otherColumn", (c) => (c.stages[1].fields[0].requiredWhen.otherColumn = "x")],
   ["empty group", (c) => (c.stages[1].fields[0].requiredWhen = { all: [] })],
