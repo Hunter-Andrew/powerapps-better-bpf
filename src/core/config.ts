@@ -81,6 +81,7 @@ export function validateConfig(input: unknown): string[] {
 
   if (!Array.isArray(input.stages) || input.stages.length === 0) return [...errors, "stages: must be a list with at least one stage"];
 
+  const own = isObject(input.columns) ? columnNames.map((n) => (input.columns as Json)[n]) : [];
   const keys = new Set<string>();
   const targets = new Map<string, string[]>();
   input.stages.forEach((stage: unknown, i) => {
@@ -107,6 +108,7 @@ export function validateConfig(input: unknown): string[] {
             at = `${where}, field "${field.column}"`;
             if (seen.has(field.column)) add(at, "is listed more than once in this stage");
             seen.add(field.column);
+            if (own.includes(field.column)) add(at, `is one of the BPF's own "columns", which only the stage buttons may change`);
           } else add(at, `"column" is missing`);
           only(at, field, ["column", "visibleWhen", "requiredWhen"]);
           for (const rule of ["visibleWhen", "requiredWhen"])

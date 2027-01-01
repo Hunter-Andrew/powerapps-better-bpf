@@ -1,0 +1,30 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # First, because the type check and lint need the types it generates.
+      - run: npm run build:pcf
+      # pcf-scripts reports success even when compiling fails.
+      - run: test -f out/controls/BPFPanel/bundle.js
+      - run: npm run build:scripts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build:config -- config/sample.bpf.json build/sample.config.js

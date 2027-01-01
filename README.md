@@ -16,11 +16,12 @@ now, and the path ahead, which updates as its values change.
 **To set up a BPF, read the [guide](docs/guide.md)** and start from the [sample config](config/sample.bpf.json).
 
 **Status:** tested in Power Apps up to 0.3.2, on desktop and in the mobile app, with one test table.
-The config check page and the narrow layout (0.4.0), the owner field (0.6.0), the diagram page (0.8.0), the lookup's all records button (0.9.0) and finding a field from its label (0.11.1) have only run in local tests, not yet in Power Apps.
+The config check page and the narrow layout (0.4.0), the owner field (0.6.0), the diagram page (0.8.0), the lookup's all records button (0.9.0) and finding a field from its label (0.11.1), and the handling of refused values, the completion date and the form check (0.12.0) have only run in local tests, not yet in Power Apps. The [test script](docs/test-script.md) covers them.
 
 | Document | Contents |
 |---|---|
 | [docs/guide.md](docs/guide.md) | How to set up a BPF, and the config reference |
+| [docs/test-script.md](docs/test-script.md) | What to test by hand in Power Apps before a release is used |
 | [docs/SPEC.md](docs/SPEC.md) | Requirements (R1 to R21), architecture, config format, rules, spike, testing |
 | [docs/open-questions.md](docs/open-questions.md) | Decisions needed before building, with their answers |
 | [docs/mockup/process-pane-collapsed.png](docs/mockup/process-pane-collapsed.png) | Approved look, collapsed state |
@@ -41,10 +42,15 @@ Where the mockup and the spec disagree, the spec wins.
 | `src/diagram` | Page that draws a config's stages, conditions and paths |
 | `config` | Config schema and sample |
 | `scripts` | Build steps |
+| `test` | Automated tests of the rules, the config checks and the form script, with a stand-in for the form |
 | `solutions` | The latest built solution, unmanaged and managed (`_managed`), ready to import |
 
 ```
 npm ci
+npm test
+npm run build:pcf          # needed once before the two below
+npm run typecheck
+npm run lint
 npm run build:all          # solution zips in dist/ (needs the Power Platform CLI, pac)
 npm run build:config -- path/to/name.bpf.json   # config web resource, without the check page
 ```

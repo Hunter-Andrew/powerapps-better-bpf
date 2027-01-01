@@ -1,3 +1,4 @@
+import type { BPFForm } from "../core/form";
 import { normaliseGuid } from "../core/conditions";
 import type { FieldKind } from "../core/types";
 import type { Table, TableColumn } from "../core/table";
@@ -35,6 +36,9 @@ interface Attribute {
 const request = (path: string) =>
   fetch(`/api/data/v9.2/${path}`, { headers: { Accept: "application/json", "OData-Version": "4.0", "OData-MaxVersion": "4.0" } });
 
+/** Text inside a quoted OData value. */
+const quoted = (text: string) => encodeURIComponent(text.replace(/'/g, "''"));
+
 async function get(path: string): Promise<Attribute[]> {
   const response = await request(path);
   if (response.status === 404) throw new Error("The table does not exist in this environment.");
@@ -44,7 +48,7 @@ async function get(path: string): Promise<Attribute[]> {
 
 /** Reads a table's columns with the signed-in user's own access. Changes nothing. */
 export async function readTable(entity: string): Promise<Table> {
-  const attributes = `EntityDefinitions(LogicalName='${encodeURIComponent(entity.replace(/'/g, "''"))}')/Attributes`;
+  const attributes = `EntityDefinitions(LogicalName='${quoted(entity)}')/Attributes`;
   const typed = (type: string, select: string) => get(`${attributes}/Microsoft.Dynamics.CRM.${type}AttributeMetadata?$select=LogicalName${select}`);
   const options = "&$expand=OptionSet($select=Options)";
   const [all, strings, memos, dates, choices, states, statuses] = await Promise.all([
@@ -88,7 +92,7 @@ export async function readRowNames(entity: string, rows: { column: string; id: s
     const response = await request(path).catch(() => null);
     return response?.ok ? ((await response.json()) as T) : null;
   };
-  const definition = (name: string) => `EntityDefinitions(LogicalName='${encodeURIComponent(name.replace(/'/g, "''"))}')`;
+  const definition = (name: string) => `EntityDefinitions(LogicalName='${quoted(name)}')`;
   const lookups = await read<{ value: { LogicalName: string; Targets?: string[] }[] }>(
     `${definition(entity)}/Attributes/Microsoft.Dynamics.CRM.LookupAttributeMetadata?$select=LogicalName,Targets`,
   );
@@ -103,4 +107,23 @@ export async function readRowNames(entity: string, rows: { column: string; id: s
     }),
   );
   return names;
+}
+
+/** Reads the table's active main forms, as last published. */
+export async function readForms(entity: string): Promise<BPFForm[]> {
+  const response = await request(`systemforms?$select=name,formxml&$filter=objecttypecode eq '${quoted(entity)}' and type eq 2 and formactivationstate eq 1`);
+  if (!response.ok) throw new Error(`The forms could not be read (${response.status}).`);
+  const { value } = (await response.json()) as { value: { name: string; formxml: string }[] };
+  return value.map(({ name, formxml }) => {
+    const xml = new DOMParser().parseFromString(formxml, "text/xml");
+    const all = (selector: string) => Array.from(xml.querySelectorAll(selector));
+    const handler = all("Handler").find((h) => h.getAttribute("functionName") === "ach.BetterBPF.onLoad");
+    const isOn = (attribute: string) => /^(true|1)$/i.test(handler?.getAttribute(attribute) ?? "");
+    return {
+      name,
+      columns: all("control[datafieldname]").map((c) => (c.getAttribute("datafieldname") as string).toLowerCase()),
+      handler: handler ? { enabled: isOn("enabled"), passesContext: isOn("passExecutionContext") } : null,
+      hasPanel: all("customControl").some((c) => /(^|_)ach\.BPFPanel$/.test(c.getAttribute("name") ?? "")),
+    };
+  });
 }

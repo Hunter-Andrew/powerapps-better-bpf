@@ -44,7 +44,7 @@ const average = (list: number[]) => list.reduce((sum, n) => sum + n, 0) / list.l
 export function arrange(cards: Card[], lines: Line[]): Layout {
   const items = new Map<string, Item>(cards.map((c) => [c.id, { ...c, rank: 0, y: 0, isCard: true }]));
   const item = (id: string) => items.get(id) as Item;
-  for (let pass = 0; pass < cards.length; pass++)
+  for (const _pass of cards)
     for (const l of lines) item(l.to).rank = Math.max(item(l.to).rank, item(l.from).rank + 1);
 
   const columns: Item[][] = [];

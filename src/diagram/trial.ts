@@ -38,7 +38,7 @@ export function conditionKinds(config: BPFConfig, table: Table | null): Map<stri
     if (kind && !kinds.has(c.column)) kinds.set(c.column, kind);
   }
   // Two columns compared with each other have the same type.
-  for (let pass = 0; pass < names.length; pass++)
+  for (const _pass of names)
     for (const { column, otherColumn } of comparisons) {
       if (!otherColumn) continue;
       if (!kinds.has(column) && kinds.has(otherColumn)) kinds.set(column, kinds.get(otherColumn) as FieldKind | null);

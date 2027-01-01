@@ -24,6 +24,7 @@ In VS Code, the schema file gives suggestions and underlines mistakes as you typ
 
 Open `https://<your-org>.crm.dynamics.com/WebResources/ach_/betterbpf/check.html` (your environment's own address) and choose your file.
 It names anything that does not match the table. When all is well, it gives you a `.js` file and lists the columns the form needs.
+It also checks every published main form that already runs the BPF, so **choose the file again after step 4** to check your form.
 
 To see the BPF as a diagram, open `diagram.html` at the same address and choose the same file. It shows every stage, field, condition and path.
 - **Try out values** shows the path a record with those values would take.
@@ -61,6 +62,7 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 
 **Stages**
 - `next` is a stage key, `null` for the end, or a list of rules. The first rule that matches wins. The last has no `when`: it is the "otherwise".
+- The four columns from step 1 cannot be fields: only the stage buttons may change them.
 - `visibleWhen` left out means always. `requiredWhen` left out means never. A hidden field is never required.
 - `finish` decides whether finishing makes the record inactive, and with which status reason.
 
@@ -87,7 +89,8 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 - **Checks run only on the form.** Flows, imports and other apps can change stages without them.
 - **Renaming a stage:** change `name`. Existing records show the new name in views after their next move.
 - **Never change a stage's `key`.** To remove a stage, first move the records that are on it.
-- **Moving a record from a flow:** set Active Stage and Active Stage Key, and add the old stage's key to the end of Traversed Path, after a comma. To finish it, set BPF Completed On.
+- **Moving a record from a flow:** set Active Stage and Active Stage Key, and add the old stage's key to the end of Traversed Path, after a comma. To finish it, set BPF Completed On. If `finish` has `"deactivate": true`, also deactivate the record **in the same update**: on an active record the BPF would count as reopened.
+- **Turning on `deactivate` later:** records that were finished before, and are still active, reopen at their last stage. They keep their BPF Completed On until someone uses a stage button. Deactivate them first if they should stay finished.
 - **Owner:** users can pick a user or a team, but not leave it empty. The new owner is saved with the record, or by the next stage move. A user who gives a record away may lose access to it, and then cannot move or finish it.
 - **Finding a field:** clicking a field's label in the BPF goes to it on the form and highlights it, opening its form tab if needed. Hidden fields and fields in the form's header have no such link.
 - **Two people on one record:** the last save wins, as for any other column.

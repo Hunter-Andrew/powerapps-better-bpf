@@ -128,7 +128,7 @@
                 "column": {
                   "type": "string",
                   "minLength": 1,
-                  "description": "Logical name of a column on the table. It must be on the form. The owner is ownerid."
+                  "description": "Logical name of a column on the table. It must be on the form. The owner is ownerid. Not one of the four columns above."
                 },
                 "visibleWhen": {
                   "description": "When the field shows. Left out: always.",

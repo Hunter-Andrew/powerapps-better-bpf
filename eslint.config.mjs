@@ -7,7 +7,7 @@ import typescriptEslint from "typescript-eslint";
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   {
-    ignores: ["**/generated/", "scripts/", "solutions/", "out/", "build/"],
+    ignores: ["**/generated/", "scripts/", "solutions/", "out/", "build/", "dist/"],
   },
   eslintjs.configs.recommended,
   ...typescriptEslint.configs.recommended,
@@ -27,7 +27,7 @@ export default [
       parserOptions: {
         ecmaVersion: 2020,
         sourceType: "module",
-        projectService: true,
+        project: "./tsconfig.check.json",
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -35,5 +35,10 @@ export default [
     rules: {
       "@typescript-eslint/no-unused-vars": "off",
     },
+  },
+  {
+    // Tests break configs on purpose, in ways their type does not allow.
+    files: ["test/**"],
+    rules: { "@typescript-eslint/no-explicit-any": "off" },
   },
 ];
