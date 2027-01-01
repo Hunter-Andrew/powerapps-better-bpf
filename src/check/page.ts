@@ -1,9 +1,10 @@
 import { allColumns, validateConfig } from "../core/config";
 import { checkForm } from "../core/form";
+import { checkRecords } from "../core/records";
 import { configScript } from "../core/script";
-import { checkAgainstTable } from "../core/table";
+import { checkAgainstTable, type Table } from "../core/table";
 import type { BPFConfig } from "../core/types";
-import { readForms, readTable } from "./environment";
+import { readForms, readLostRecords, readTable } from "./environment";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const result = element("result");
@@ -15,6 +16,17 @@ function show(title: string, items: string[], kind: "good" | "bad" | "" = "bad")
   const list = document.createElement("ul");
   for (const item of items) list.appendChild(document.createElement("li")).textContent = item;
   result.append(heading, list);
+}
+
+/** The script can be downloaded whatever this finds: the config may be meant for another environment. */
+async function showRecords(config: BPFConfig, table: Table): Promise<void> {
+  try {
+    const problems = checkRecords(config, await readLostRecords(config, table));
+    if (problems.length === 0) return show("No records you can read are on a stage this config lacks", [], "good");
+    show("Do not deploy this here yet: some records would be stuck", [...problems, "Move these records to another stage first, or keep the stage in the config until they have left it."]);
+  } catch (e) {
+    show("The records could not be counted", [(e as Error).message]);
+  }
 }
 
 /** The script can be downloaded whatever this finds: a form is often set up only afterwards. */
@@ -46,7 +58,8 @@ async function check(file: File): Promise<void> {
   const mismatches = checkAgainstTable(config, table);
   if (mismatches.length) return show("Fix these, then choose the file again", mismatches);
 
-  show("No problems found", [], "good");
+  show("The config matches the table", [], "good");
+  await showRecords(config, table);
   const link = document.createElement("a");
   link.className = "button";
   link.download = `${file.name.replace(/(\.bpf)?\.json$/i, "")}.bpf.config.js`;

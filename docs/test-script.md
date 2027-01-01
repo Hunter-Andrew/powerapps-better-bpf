@@ -14,10 +14,12 @@ For the owner, in a dev environment. Automated tests cover the rules; this cover
 | # | Do this | Expect | Result |
 |---|---|---|---|
 | S1 **New** | Open `check.html` and choose the config with a misspelt column | It names the column, and gives no `.js` file | |
-| S2 **New** | Choose the correct config | "No problems found", a `.js` file, and the columns the form needs | |
+| S2 **New** | Choose the correct config | "The config matches the table", a `.js` file, and the columns the form needs | |
 | S3 **New** | Take a column used by the config off the form, publish, choose the file again | It names the column and the form. The `.js` file is still offered | |
 | S4 **New** | Put it back, publish, choose the file again | "The form … has what the BPF needs" | |
 | S5 **New** | Open `diagram.html`, choose the config, use **Try out values** | The path matches what the form shows for the same values | |
+| S6 **New** | Save a record on a stage, remove that stage from a copy of the config, and choose the copy | It names the stage, with the right number of active and inactive records. The `.js` file is still offered | |
+| S7 **New** | Choose the full config again | "No records you can read are on a stage this config lacks" | |
 
 ## Fields
 

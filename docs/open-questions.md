@@ -139,6 +139,14 @@ The owner asked for these fixes; the details are Claude's.
 | 64 | Does the check page look at forms? | Yes, at published main forms that have the On Load handler: columns, handler settings and the BPF Panel. Problems do not hold back the `.js` file. |
 | 65 | Automated tests | Back on the main line, and run on GitHub with the lint, type check and build. |
 
+## Round 14: checking records
+
+The owner asked for the check; the details are Claude's.
+
+| # | Question | Decision |
+|---|---|---|
+| 66 | Does the check page look at records? | Yes, it counts those whose current stage is not in the config, active and inactive apart. It does not hold back the `.js` file, which may be for another environment. Unknown past stages are not reported, as they do not stop a record. |
+
 ## Terminology and primary entity (owner, round 2)
 
 - **Primary entity**: the table the process runs on. It has the active stage and completed on columns, and its form shows the pane. **Primary record**: one row of it.

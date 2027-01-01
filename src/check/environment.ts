@@ -1,6 +1,7 @@
 import type { BPFForm } from "../core/form";
 import { normaliseGuid } from "../core/conditions";
-import type { FieldKind } from "../core/types";
+import { lostRecordsQuery, type StageCount } from "../core/records";
+import type { BPFConfig, FieldKind } from "../core/types";
 import type { Table, TableColumn } from "../core/table";
 
 const KINDS: Record<string, FieldKind> = {
@@ -107,6 +108,24 @@ export async function readRowNames(entity: string, rows: { column: string; id: s
     }),
   );
   return names;
+}
+
+/** Dataverse's code for a query that would aggregate more than 50,000 records. */
+const TOO_MANY = "0x8004e023";
+
+/** Counts the records on stages the config does not have, as far as the signed-in user can read them. */
+export async function readLostRecords(config: BPFConfig, table: Table): Promise<StageCount[]> {
+  const definition = await request(`EntityDefinitions(LogicalName='${quoted(config.primaryEntityLogicalName)}')?$select=EntitySetName`);
+  if (!definition.ok) throw new Error(`The table could not be read (${definition.status}).`);
+  const { EntitySetName } = (await definition.json()) as { EntitySetName: string };
+  const response = await request(`${EntitySetName}?fetchXml=${encodeURIComponent(lostRecordsQuery(config, table.columns.has("statecode")))}`);
+  if (!response.ok) {
+    const error = ((await response.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null)?.error;
+    if (error?.code?.toLowerCase() === TOO_MANY) throw new Error("More than 50,000 records are on stages that are not in this config.");
+    throw new Error(`The records could not be read (${response.status}). ${error?.message ?? ""}`.trim());
+  }
+  const { value } = (await response.json()) as { value: { stage: string; state?: number; records: number }[] };
+  return value.map(({ stage, state, records }) => ({ key: stage, active: (state ?? 0) === 0, count: records }));
 }
 
 /** Reads the table's active main forms, as last published. */

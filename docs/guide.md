@@ -24,7 +24,9 @@ In VS Code, the schema file gives suggestions and underlines mistakes as you typ
 
 Open `https://<your-org>.crm.dynamics.com/WebResources/ach_/betterbpf/check.html` (your environment's own address) and choose your file.
 It names anything that does not match the table. When all is well, it gives you a `.js` file and lists the columns the form needs.
-It also checks every published main form that already runs the BPF, so **choose the file again after step 4** to check your form.
+It also counts the **records on stages your config does not have**. They could not move on, so move them first. Check in each environment you deploy to, production included, before you deploy: the records differ. Only records you can read are counted.
+
+It checks every published main form that already runs the BPF, so **choose the file again after step 4** to check your form.
 
 To see the BPF as a diagram, open `diagram.html` at the same address and choose the same file. It shows every stage, field, condition and path.
 - **Try out values** shows the path a record with those values would take.
@@ -88,7 +90,7 @@ To change the BPF later: edit the JSON, check it again, replace the web resource
 
 - **Checks run only on the form.** Flows, imports and other apps can change stages without them.
 - **Renaming a stage:** change `name`. Existing records show the new name in views after their next move.
-- **Never change a stage's `key`.** To remove a stage, first move the records that are on it.
+- **Never change a stage's `key`.** To remove a stage, first move the records that are on it. The check page (step 3) counts them.
 - **Moving a record from a flow:** set Active Stage and Active Stage Key, and add the old stage's key to the end of Traversed Path, after a comma. To finish it, set BPF Completed On. If `finish` has `"deactivate": true`, also deactivate the record **in the same update**: on an active record the BPF would count as reopened.
 - **Turning on `deactivate` later:** records that were finished before, and are still active, reopen at their last stage. They keep their BPF Completed On until someone uses a stage button. Deactivate them first if they should stay finished.
 - **Owner:** users can pick a user or a team, but not leave it empty. The new owner is saved with the record, or by the next stage move. A user who gives a record away may lose access to it, and then cannot move or finish it.
