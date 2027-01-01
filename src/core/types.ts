@@ -28,6 +28,8 @@ export interface NextRule {
 
 export interface FieldConfig {
   column: string;
+  /** GUID of a system view. The lookup offers only its records. */
+  view?: string;
   visibleWhen?: Condition | boolean;
   requiredWhen?: Condition | boolean;
 }

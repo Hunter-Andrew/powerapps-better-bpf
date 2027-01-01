@@ -3,6 +3,7 @@ import type { Command, FieldView, WireValue } from "../bridge/protocol";
 import { spotlight } from "./spotlight";
 
 interface Props {
+  stage: string;
   field: FieldView;
   highlight: boolean;
   disabled: boolean;
@@ -10,7 +11,7 @@ interface Props {
   send(command: Command): void;
 }
 
-export function Field({ field, highlight, disabled, version, send }: Props): React.ReactElement {
+export function Field({ stage, field, highlight, disabled, version, send }: Props): React.ReactElement {
   const id = React.useId();
   const labelId = `${id}-label`;
   const errorId = `${id}-error`;
@@ -31,7 +32,8 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
   let control: React.ReactElement;
   if (field.type === "lookup") {
     const { "aria-required": _, "aria-invalid": __, className, ...button } = common;
-    const pick = (all: boolean) => send({ kind: "pickLookup", column: field.column, all });
+    const everything = field.hasView ? "Records in the view" : "All records";
+    const pick = (all: boolean) => send({ kind: "pickLookup", stage, column: field.column, all });
     control = (
       <span className="ach-bpf-lookup">
         <span className={locked ? `${className} locked` : className}>
@@ -41,7 +43,7 @@ export function Field({ field, highlight, disabled, version, send }: Props): Rea
             {field.tableName && <span className="ach-bpf-note">{field.tableName}</span>}
           </button>
           {!locked && (
-            <button type="button" className="ach-bpf-lookup-all" title="All records" aria-label={`${field.label}: all records`} onClick={() => pick(true)}>
+            <button type="button" className="ach-bpf-lookup-all" title={everything} aria-label={`${field.label}: ${everything.toLowerCase()}`} onClick={() => pick(true)}>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                 <circle cx="6.5" cy="6.5" r="4.75" />
                 <path d="M10 10l4.5 4.5" />

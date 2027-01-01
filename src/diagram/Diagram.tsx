@@ -4,7 +4,7 @@ import { findStage } from "../core/config";
 import type { BPFConfig, Condition, FieldConfig, StageConfig } from "../core/types";
 import { arrange, CARD_WIDTH, type Layout, type Line } from "./layout";
 import type { Trial } from "./trial";
-import { columnName, commentOf, comparisonText, type Names } from "./wording";
+import { columnName, commentOf, comparisonText, type Names, viewName } from "./wording";
 
 /** Stage keys cannot contain spaces, so this cannot clash with one. */
 const END = "the end";
@@ -175,6 +175,7 @@ function Field({ field, stage, names, showComments, trial }: Pick<Props, "names"
           <b>Required if</b> <When condition={required} names={names} showComments={showComments} />
         </div>
       )}
+      {field.view && <div className="rule">Records from the view {viewName(names, field.view)}</div>}
       {state?.error && <div className="bad">{state.error}</div>}
       <Comment of={field} show={showComments} />
     </li>

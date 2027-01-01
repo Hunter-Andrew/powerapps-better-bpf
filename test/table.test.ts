@@ -15,7 +15,9 @@ const TYPES: Record<string, [string, FieldValue["kind"]]> = {
   justification: ["Memo", "text"], contractapproved: ["Boolean", "boolean"], budget: ["Money", "number"], overbudgetreason: ["String", "text"],
   closingnotes: ["Memo", "text"], activestage: ["String", "text"], activestagekey: ["String", "text"], traversedpath: ["Memo", "text"], bpfcompletedon: ["DateTime", "datetime"], ownerid: ["Owner", "lookup"],
 };
+const VIEW = "22222222-3333-4444-5555-666666666666";
 const table = (): Table => ({
+  views: new Map([[VIEW, { name: "Active vendors", table: "contoso_vendor", active: true }]]),
   columns: new Map(Object.entries(TYPES).map(([n, [type, kind]]) => [p(n), { label: n, type, kind: kind as never, maxLength: /String|Memo/.test(type) ? 100 : undefined, options: type === "Picklist" ? [1, 2, 3] : undefined }])),
   statusReasons: [{ value: 1, state: 0 }, { value: 2, state: 1 }],
 });
@@ -66,6 +68,10 @@ describe("checkAgainstTable", () => {
     ["unsupported type", (_c, t) => Object.assign(t.columns.get(p("description"))!, { kind: null, type: "MultiSelectPicklist" }), /columns of type MultiSelectPicklist cannot be shown/],
     ["wrong BPF column type", (c) => (c.columns.traversedPath = p("amount")), /"traversedPath" column "contoso_amount" must be Memo or String, not Money/],
     ["path too long", (_c, t) => (t.columns.get(p("traversedpath"))!.maxLength = 50), /holds 50 characters, but a path through every stage needs \d+/],
+    ["missing view", (_c, t) => t.views.clear(), /field "contoso_vendor": there is no system view "22222222/],
+    ["view turned off", (_c, t) => (t.views.get(VIEW)!.active = false), /"Active vendors" is turned off/],
+    ["view of another table", (_c, t) => (t.columns.get(p("vendor"))!.targets = ["account", "contact"]), /lists "contoso_vendor", but this lookup is for "account" or "contact"/],
+    ["view on another type", (c) => (c.stages[0].fields[2].view = VIEW), /field "contoso_description": only a lookup/],
     ["unknown status reason", (c) => (c.finish.statusReason = 9), /status reason 9 does not exist/],
     ["active status reason", (c) => (c.finish.statusReason = 1), /status reason 1 is an active one/],
   ])("names the problem: %s", (_name, change, expected) => {

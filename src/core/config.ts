@@ -1,4 +1,4 @@
-import { columnsIn } from "./conditions";
+import { columnsIn, GUID } from "./conditions";
 import { OPERATORS, type BPFConfig, type StageConfig } from "./types";
 
 type Json = Record<string, unknown>;
@@ -110,7 +110,8 @@ export function validateConfig(input: unknown): string[] {
             seen.add(field.column);
             if (own.includes(field.column)) add(at, `is one of the BPF's own "columns", which only the stage buttons may change`);
           } else add(at, `"column" is missing`);
-          only(at, field, ["column", "visibleWhen", "requiredWhen"]);
+          only(at, field, ["column", "view", "visibleWhen", "requiredWhen"]);
+          if (field.view !== undefined && !(isText(field.view) && GUID.test(field.view))) add(at, `"view" must be the GUID of a view`);
           for (const rule of ["visibleWhen", "requiredWhen"])
             if (field[rule] !== undefined && typeof field[rule] !== "boolean") checkCondition(`${at}, ${rule}`, field[rule]);
         });

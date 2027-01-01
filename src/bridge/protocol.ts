@@ -19,6 +19,8 @@ export interface FieldView {
   tableName?: string;
   /** Name of the field's control on the form, if the user can see it there. */
   formControl?: string;
+  /** The lookup offers only the records of a view set in the config. */
+  hasView?: boolean;
   options?: { value: number; text: string }[];
   maxLength?: number;
   /** Shown under the field: a config problem, or a value the form refused. */
@@ -62,8 +64,8 @@ export interface Snapshot {
 
 export type Command =
   | { kind: "setValue"; column: string; value: WireValue }
-  /** all: open on all records, instead of the recent ones. */
-  | { kind: "pickLookup"; column: string; all: boolean }
+  /** stage: its key, as the same column can have another view in another stage. all: open on all records, instead of the recent ones. */
+  | { kind: "pickLookup"; stage: string; column: string; all: boolean }
   /** Go to the field on the form. */
   | { kind: "locate"; column: string }
   | { kind: "move"; move: Move }

@@ -43,6 +43,11 @@ export function rowName(names: Names, id: string): string {
   return (!names.raw && names.rows.get(normaliseGuid(id))) || id;
 }
 
+/** The name of a view set on a lookup. */
+export function viewName(names: Names, id: string): string {
+  return (!names.raw && names.table?.views.get(normaliseGuid(id))?.name) || id;
+}
+
 function valueText(names: Names, column: string, value: Scalar): string {
   if (names.raw) return JSON.stringify(value);
   if (typeof value === "boolean") return value ? "Yes" : "No";

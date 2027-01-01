@@ -261,7 +261,7 @@ export class FormSession {
         state,
         known: Boolean(stage),
         complete: reached && Boolean(stage) && fields.every((f) => !f.missing && !f.error),
-        fields: fields.map((f) => this.fieldView(f, base.readOnly)),
+        fields: fields.map((f) => this.fieldView(f, base.readOnly, stage?.fields?.some((c) => c.column === f.column && c.view))),
         // On the last stage of a finished BPF this reopens it.
         canSetActive: canAct && Boolean(stage) && reached,
       };
@@ -298,7 +298,7 @@ export class FormSession {
     }
   }
 
-  private fieldView(state: FieldState, readOnly: boolean): FieldView {
+  private fieldView(state: FieldState, readOnly: boolean, hasView?: boolean): FieldView {
     const { column } = state;
     const attribute = getAttribute(this.form, column);
     const type = attribute && inputType(attribute);
@@ -317,6 +317,7 @@ export class FormSession {
       readOnly: readOnly || isLocked(this.form, attribute),
       canClear: canClear(attribute),
       tableName: table && tableName(table),
+      hasView,
       formControl: formControl(attribute),
       options: options(attribute),
       maxLength: attribute.getMaxLength?.(),
@@ -377,7 +378,10 @@ export class FormSession {
           break;
         case "pickLookup":
           this.rejections.delete(command.column);
-          if (!this.isReadOnly()) await pickLookup(this.form, command.column, command.all);
+          if (!this.isReadOnly()) {
+            const field = this.config && findStage(this.config, command.stage)?.fields?.find((f) => f.column === command.column);
+            await pickLookup(this.form, command.column, command.all, field?.view);
+          }
           break;
         case "move":
           await this.exclusively(() => this.move(command.move));

@@ -17,11 +17,11 @@ const config = (deactivate = false): BPFConfig => ({
     { key: "b", name: "B", next: null },
   ],
 });
-const TYPES: Record<string, string> = { x_amount: "money", x_done: "datetime" };
+const TYPES: Record<string, string> = { x_owner: "lookup", x_amount: "money", x_done: "datetime" };
 
 /** A stand-in for a form, with only what the session uses. */
 function fakeForm(values: Record<string, unknown>, type = EDIT) {
-  const state: Record<string, unknown> = { x_stage: null, x_key: null, x_path: null, x_done: null, x_amount: null, x_note: null, ...values };
+  const state: Record<string, unknown> = { x_stage: null, x_key: null, x_path: null, x_done: null, x_amount: null, x_note: null, x_owner: null, ...values };
   const saves: Record<string, unknown>[] = [];
   const locked = new Set<string>();
   const onSave: (() => void)[] = [];
@@ -44,7 +44,7 @@ function fakeForm(values: Record<string, unknown>, type = EDIT) {
         addOnChange: vi.fn(),
         removeOnChange: vi.fn(),
         fireOnChange: vi.fn(),
-        controls: { get: () => [{ getLabel: () => name, getDisabled: () => locked.has(name) }] },
+        controls: { get: () => [{ getLabel: () => name, getDisabled: () => locked.has(name), ...(name === "x_owner" && { getEntityTypes: () => ["systemuser", "team"] }) }] },
       },
     ]),
   );
@@ -215,4 +215,68 @@ it("a new record gets its first stage with its first save", async () => {
   expect(fake.state.x_key).toBeNull();
   await fake.save();
   expect(fake.saves[0]).toMatchObject({ x_key: "a", x_stage: "A" });
+});
+
+describe("a lookup's view", () => {
+  const VIEW = "{AAAAAAAA-0000-0000-0000-00000000000";
+  /** Each test has its own view, because the session remembers which table a view is for. */
+  const withViews = (a: string | undefined, b?: string): BPFConfig => {
+    const bpf = config();
+    bpf.stages[0].fields = [{ column: "x_owner", view: a }];
+    bpf.stages[1].fields = [{ column: "x_owner", view: b }];
+    return bpf;
+  };
+  const pick = (stage: string): Command => ({ kind: "pickLookup", stage, column: "x_owner", all: false });
+  const picker = vi.fn();
+  const serve = (view: object | null) => {
+    Object.assign(Xrm.WebApi, {
+      retrieveRecord: async () => {
+        if (!view) throw new Error("Does Not Exist");
+        return view;
+      },
+    });
+    Object.assign(Xrm.Utility, { lookupObjects: picker.mockReset().mockResolvedValue([{ id: "{9}", name: "Ann", entityType: "systemuser" }]) });
+  };
+
+  it("is the only one offered, with only its table, and is the stage's own", async () => {
+    serve({ returnedtypecode: "systemuser", statecode: 0 });
+    const { send, shows } = open(fakeForm(inA), withViews(`${VIEW}1}`, `${VIEW}2}`));
+    for (const [stage, id] of [["a", "1"], ["b", "2"]]) {
+      send(pick(stage));
+      await vi.waitFor(() => expect(picker).toHaveBeenCalledTimes(Number(id)));
+      const view = `aaaaaaaa-0000-0000-0000-00000000000${id}`;
+      expect(picker.mock.lastCall?.[0]).toMatchObject({ entityTypes: ["systemuser"], defaultEntityType: "systemuser", defaultViewId: view, viewIds: [view], disableMru: true });
+    }
+    await shows((s) => expect(s.stages[0].fields[0]).toMatchObject({ value: "Ann", hasView: true }));
+  });
+
+  it("changes nothing when left out", async () => {
+    serve(null);
+    const { send } = open(fakeForm(inA), withViews(undefined));
+    send(pick("a"));
+    await vi.waitFor(() => expect(picker).toHaveBeenCalled());
+    expect(picker.mock.lastCall?.[0]).toEqual({ entityTypes: ["systemuser", "team"], defaultEntityType: "systemuser", allowMultiSelect: false });
+  });
+
+  it.each<[string, object | null, RegExp]>([
+    ["3", null, /view "\{AAAAAAAA.*could not be read/],
+    ["4", { returnedtypecode: "systemuser", statecode: 1 }, /turned off/],
+    ["5", { returnedtypecode: "account", statecode: 0 }, /lists "account"/],
+  ])("names the problem instead of offering every record (%s)", async (id, view, expected) => {
+    serve(view);
+    const { send, shows } = open(fakeForm(inA), withViews(`${VIEW}${id}}`));
+    send(pick("a"));
+    await shows((s) => expect(s.message).toMatch(expected));
+    expect(picker).not.toHaveBeenCalled();
+  });
+
+  it("is refused on a field that is not a lookup, and blocks Next", async () => {
+    const bpf = config();
+    bpf.stages[0].fields = [{ column: "x_note", view: `${VIEW}6}` }];
+    const fake = fakeForm(inA);
+    const { send, shows } = open(fake, bpf);
+    send(next);
+    await shows((s) => expect(s.message).toMatch(/"x_note" has a "view", which only a lookup can have/));
+    expect(fake.saves).toEqual([]);
+  });
 });

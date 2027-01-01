@@ -1,5 +1,7 @@
 import type { FieldInputType, WireValue } from "../bridge/protocol";
+import { normaliseGuid } from "../core/conditions";
 import type { FieldValue } from "../core/types";
+import { viewTable } from "./views";
 
 // The form API is loosely typed across column types, so this file is the only place that deals with it.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -202,13 +204,19 @@ export function canClear(attribute: Attribute): boolean {
 
 /**
  * Opens the standard record picker, because the panel has no supported lookup control of its own.
- * It starts with the user's recent records, unless all are asked for.
+ * It starts with the user's recent records, unless all are asked for. With a view it offers only that
+ * view's records, so never the recent ones, and only the view's table if the lookup has several.
  */
-export async function pickLookup(form: Xrm.FormContext, column: string, all: boolean): Promise<void> {
+export async function pickLookup(form: Xrm.FormContext, column: string, all: boolean, view?: string): Promise<void> {
   const attribute = getAttribute(form, column);
   if (!attribute || inputType(attribute) !== "lookup") throw new Error(`Column "${column}" is not a lookup on this form.`);
   if (isLocked(form, attribute)) throw new Error("You cannot edit this field.");
-  const entityTypes = lookupTables(attribute);
+  let entityTypes = lookupTables(attribute);
+  if (view) {
+    const table = await viewTable(view);
+    if (entityTypes.length > 0 && !entityTypes.includes(table)) throw new Error(`The view "${view}" set for this field lists "${table}", which this lookup cannot hold. Contact an administrator.`);
+    entityTypes = [table];
+  }
   if (entityTypes.length === 0) throw new Error("The form does not say which table this lookup uses.");
   const current = attribute.getValue()?.[0]?.entityType;
   const picked = await Xrm.Utility.lookupObjects({
@@ -217,7 +225,8 @@ export async function pickLookup(form: Xrm.FormContext, column: string, all: boo
     allowMultiSelect: false,
     // Without recent records the picker is said to stay empty until the user searches. A line break makes it
     // search at once, without showing in the search box. That is a known trick, not documented behaviour.
-    ...(all && { disableMru: true, searchText: "\n" }),
+    ...((all || view) && { disableMru: true, searchText: "\n" }),
+    ...(view && { defaultViewId: normaliseGuid(view), viewIds: [normaliseGuid(view)] }),
   } as Xrm.LookupOptions);
   if (!picked?.length) return;
   attribute.setValue([{ id: picked[0].id, name: picked[0].name, entityType: picked[0].entityType }]);

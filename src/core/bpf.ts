@@ -116,6 +116,8 @@ function fieldState(field: FieldConfig, readField: ReadField): FieldState | null
     if (!value) return { column, required: false, missing: false, error: `Column "${column}" is not on the form.` };
     if (value.kind === "unsupported")
       return { column, required: false, missing: false, error: `Column "${column}" is of type "${value.type}", which the panel does not support.` };
+    if (field.view !== undefined && value.kind !== "lookup")
+      return { column, required: false, missing: false, error: `Column "${column}" has a "view", which only a lookup can have.` };
     const required = evaluate(field.requiredWhen ?? false, readField);
     return { column, required, missing: required && isEmpty(value) };
   } catch (e) {
